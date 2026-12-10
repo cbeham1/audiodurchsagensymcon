@@ -84,6 +84,11 @@ class InfoAnnouncement extends IPSModule
         }
         if (IPS_GetInstance($this->InstanceID)['ConnectionID'] === 0) {
             $this->ConnectParent(self::GATEWAY);
+            // instances created by script: connect to an existing gateway
+            $gateways = IPS_GetInstanceListByModuleID(self::GATEWAY);
+            if (IPS_GetInstance($this->InstanceID)['ConnectionID'] === 0 && $gateways !== []) {
+                IPS_ConnectInstance($this->InstanceID, $gateways[0]);
+            }
         }
         if (IPS_GetVariable($this->GetIDForIdent('Active'))['VariableUpdated'] === 0) {
             $this->SetValue('Active', true);
