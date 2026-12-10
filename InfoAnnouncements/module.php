@@ -13,6 +13,8 @@ class InfoAnnouncement extends IPSModule
     private const DATA_TO_PARENT = '{65909626-05D0-46FB-80BE-CEEBAD772869}';
     // "Warn- und Alarmmeldungen" (WarnHub): official warnings via WHUB_GetActiveWarnings
     private const WARNHUB = '{97621F9C-C61B-4A7F-9B03-C34BC58B04A6}';
+    // known modules for prefilling the basic blocks: 1 OpenWeatherMap OneCall, 2 Netatmo device, 3 Smartcar vehicle
+    private const MODULE_IDS = [1 => '{99C682F3-C735-9EBD-5F74-B1F19518228B}', 2 => '{1023DB4A-D491-A0D5-17CD-380D3578D0FA}', 3 => '{1E1B7C9A-2D4F-4E8A-9C3B-7F6D5A4E2B10}'];
     private const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     private const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     /**
@@ -57,6 +59,23 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterPropertyString('RandomTexts', '[]');
         $this->RegisterPropertyString('RandomIntro', '');
         $this->RegisterPropertyInteger('NoticeLine', 1);
+        // basic blocks: weather, electricity, PV, water, e-cars (variables of the own installation)
+        $this->RegisterPropertyInteger('BaseTemperature', 0);
+        $this->RegisterPropertyInteger('BaseCondition', 0);
+        $this->RegisterPropertyInteger('BaseTempMin', 0);
+        $this->RegisterPropertyInteger('BaseTempMax', 0);
+        $this->RegisterPropertyFloat('BaseColdBelow', -10);
+        $this->RegisterPropertyFloat('BaseHotAbove', 35);
+        $this->RegisterPropertyInteger('BaseGrid', 0);
+        $this->RegisterPropertyFloat('BaseGridLimit', 0);
+        $this->RegisterPropertyInteger('BaseFeedIn', 0);
+        $this->RegisterPropertyInteger('BasePV', 0);
+        $this->RegisterPropertyInteger('BaseWater', 0);
+        $this->RegisterPropertyInteger('BaseWaterUnit', 0);
+        $this->RegisterPropertyFloat('BaseWaterLimit', 0);
+        $this->RegisterPropertyInteger('BasePresence', 0);
+        $this->RegisterPropertyFloat('BaseWaterLimitAbsent', 0);
+        $this->RegisterPropertyString('BaseCars', '[]');
         $this->RegisterAttributeString('RandomState', '{}');
 
         $this->RegisterAttributeInteger('Fired', 0);
@@ -86,7 +105,10 @@ class InfoAnnouncement extends IPSModule
         foreach ($this->GetReferenceList() as $reference) {
             $this->UnregisterReference($reference);
         }
-        $ids = [$this->ReadPropertyInteger('WorkdayVariable'), $this->ReadPropertyInteger('MessageList'), $this->ReadPropertyInteger('CalendarInstance')];
+        $ids = array_merge(
+            [$this->ReadPropertyInteger('WorkdayVariable'), $this->ReadPropertyInteger('MessageList'), $this->ReadPropertyInteger('CalendarInstance')],
+            $this->BaseVariables()
+        );
         foreach (json_decode($this->ReadPropertyString('Vacations'), true) ?: [] as $row) {
             $ids[] = (int) ($row['VariableID'] ?? 0);
         }
@@ -131,6 +153,9 @@ class InfoAnnouncement extends IPSModule
                 break;
             case 'Announce':
                 $this->Run();
+                break;
+            case 'PrefillBase':
+                $this->PrefillBase();
                 break;
             case 'SearchSources':
                 $this->UpdateFormField('Blocks', 'values', json_encode($this->SourceRows()));
@@ -220,9 +245,11 @@ class InfoAnnouncement extends IPSModule
         $context = $this->Context($this->ReadPropertyString('Time'));
         $blocks = array_values(array_filter($this->BlockRows(), fn ($b) => !empty($b['Active'])));
         usort($blocks, fn ($a, $b) => (int) ($a['Position'] ?? 0) <=> (int) ($b['Position'] ?? 0));
+        // basic blocks (weather, electricity, PV, water, e-car) come first
+        array_unshift($blocks, ['ObjectID' => -1, 'MinSeverity' => 0]);
         $auto = $this->ReadPropertyInteger('AutoSources');
         if ($auto > 0) {
-            $used = array_map(fn ($b) => (int) ($b['ObjectID'] ?? 0), $this->BlockRows());
+            $used = array_merge(array_map(fn ($b) => (int) ($b['ObjectID'] ?? 0), $this->BlockRows()), $this->BaseVariables());
             foreach ($this->DiscoveredSources(false) as $source) {
                 if (!in_array($source['ObjectID'], $used, true)) {
                     $source['MinSeverity'] = max((int) $source['MinSeverity'], $auto === 1 ? 1 : 0);
@@ -273,6 +300,183 @@ class InfoAnnouncement extends IPSModule
         }
         return ['speech' => implode(' ', $texts), 'parts' => $texts, 'message' => $message, 'severity' => $severity, 'reasons' => $reasons,
             'sounds'     => $days['sounds']];
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Basic blocks: weather, electricity, PV, water, e-cars
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** Sentences of the basic blocks in the order weather, electricity, PV, water, e-cars (only configured ones). */
+    private function BaseItems(): array
+    {
+        $items = [];
+        $num = fn (float $value, int $digits = 0): string => number_format($value, $digits, $this->Translate('.'), '');
+        $var = fn (string $property): int => ($id = $this->ReadPropertyInteger($property)) > 0 && IPS_VariableExists($id) ? $id : 0;
+
+        // weather
+        if ($id = $var('BaseTemperature')) {
+            $value = (float) GetValue($id);
+            $text = sprintf($this->Translate('Outdoor temperature %s'), trim(GetValueFormatted($id)));
+            if ($condition = $var('BaseCondition')) {
+                $text .= ', ' . trim(GetValueFormatted($condition));
+            }
+            $cold = $this->ReadPropertyFloat('BaseColdBelow');
+            $hot = $this->ReadPropertyFloat('BaseHotAbove');
+            $alert = $value < $cold || $value > $hot;
+            $items[] = ['text' => $text . '.', 'severity' => $alert ? 2 : 0, 'reason' => sprintf($this->Translate('Temperature %s'), trim(GetValueFormatted($id)))];
+        }
+        if (($min = $var('BaseTempMin')) && ($max = $var('BaseTempMax'))) {
+            $items[] = ['text' => sprintf($this->Translate('Today between %s and %s.'), trim(GetValueFormatted($min)), trim(GetValueFormatted($max))), 'severity' => 0];
+        }
+
+        // electricity: grid supply (alert above the limit), feed-in
+        if ($id = $var('BaseGrid')) {
+            $kwh = $this->YesterdayValue($id);
+            $limit = $this->ReadPropertyFloat('BaseGridLimit');
+            $items[] = $kwh > 0
+                ? ['text'    => sprintf($this->Translate('Electricity from the grid yesterday %s kilowatt hours.'), $num($kwh)), 'severity' => $limit > 0 && $kwh > $limit ? 2 : 0,
+                    'reason' => sprintf($this->Translate('Grid supply %s kWh'), $num($kwh))]
+                : ['text' => $this->Translate('No electricity from the grid yesterday.'), 'severity' => 0];
+        }
+        if ($id = $var('BaseFeedIn')) {
+            $kwh = $this->YesterdayValue($id);
+            $items[] = ['text' => $kwh > 0 ? sprintf($this->Translate('Fed into the grid yesterday %s kilowatt hours.'), $num($kwh)) : $this->Translate('Nothing fed into the grid yesterday.'), 'severity' => 0];
+        }
+        if ($id = $var('BasePV')) {
+            $kwh = $this->YesterdayValue($id);
+            $items[] = ['text' => $kwh > 0 ? sprintf($this->Translate('The PV system produced %s kilowatt hours yesterday.'), $num($kwh)) : $this->Translate('The PV system produced no electricity yesterday.'), 'severity' => 0];
+        }
+
+        // water: limit, lower limit if nobody was at home (presence < 4 h yesterday, e.g. leak)
+        if ($id = $var('BaseWater')) {
+            $liter = $this->YesterdayValue($id) * ($this->ReadPropertyInteger('BaseWaterUnit') === 1 ? 1000 : 1);
+            $limit = $this->ReadPropertyFloat('BaseWaterLimit');
+            $absent = false;
+            if (($presence = $var('BasePresence')) && $this->ReadPropertyFloat('BaseWaterLimitAbsent') > 0) {
+                $hours = $this->HoursOnYesterday($presence);
+                if ($hours !== null && $hours < 4) {
+                    $absent = true;
+                    $limit = $this->ReadPropertyFloat('BaseWaterLimitAbsent');
+                }
+            }
+            $items[] = ['text' => sprintf($this->Translate('Water consumption yesterday %s liters.'), $num($liter)), 'severity' => $limit > 0 && $liter > $limit ? 2 : 0,
+                'reason'       => sprintf($this->Translate($absent ? 'Water %s l although nobody was at home' : 'Water %s l'), $num($liter))];
+        }
+
+        // e-cars
+        foreach (json_decode($this->ReadPropertyString('BaseCars'), true) ?: [] as $car) {
+            $soc = (int) ($car['SocVariable'] ?? 0);
+            if (empty($car['Active']) || $soc <= 0 || !IPS_VariableExists($soc)) {
+                continue;
+            }
+            $name = trim((string) ($car['Name'] ?? '')) ?: IPS_GetName(IPS_GetParent($soc));
+            $percent = (float) GetValue($soc);
+            $text = sprintf($this->Translate('%s: battery %s percent'), $name, $num($percent));
+            $range = (int) ($car['RangeVariable'] ?? 0);
+            if ($range > 0 && IPS_VariableExists($range)) {
+                $text .= ', ' . sprintf($this->Translate('range %s'), trim(GetValueFormatted($range)));
+            }
+            $charging = (int) ($car['ChargingVariable'] ?? 0);
+            if ($charging > 0 && IPS_VariableExists($charging) && GetValue($charging)) {
+                $text .= ', ' . $this->Translate('charging');
+            }
+            $below = (float) ($car['AlertBelow'] ?? 0);
+            $items[] = ['text' => $text . '.', 'severity' => $below > 0 && $percent < $below ? 2 : 0, 'reason' => sprintf($this->Translate('Battery %s'), $name)];
+        }
+        return $items;
+    }
+
+    /** Variables of the basic blocks (not asked again as automatic source). */
+    private function BaseVariables(): array
+    {
+        $ids = [];
+        foreach (['BaseTemperature', 'BaseCondition', 'BaseTempMin', 'BaseTempMax', 'BaseGrid', 'BaseFeedIn', 'BasePV', 'BaseWater', 'BasePresence'] as $property) {
+            $ids[] = $this->ReadPropertyInteger($property);
+        }
+        foreach (json_decode($this->ReadPropertyString('BaseCars'), true) ?: [] as $car) {
+            $ids[] = (int) ($car['SocVariable'] ?? 0);
+            $ids[] = (int) ($car['RangeVariable'] ?? 0);
+        }
+        return array_values(array_filter($ids, fn ($id) => $id > 0));
+    }
+
+    /** Value of yesterday: from the archive if the variable is logged as counter, otherwise the current value (e.g. a "yesterday" variable). */
+    private function YesterdayValue(int $id): float
+    {
+        $archive = IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}')[0] ?? 0;
+        if ($archive > 0 && function_exists('AC_GetLoggingStatus') && @AC_GetLoggingStatus($archive, $id) && @AC_GetAggregationType($archive, $id) === 1) {
+            $values = @AC_GetAggregatedValues($archive, $id, 1, strtotime('yesterday'), strtotime('today') - 1, 1);
+            if (is_array($values) && $values !== []) {
+                return (float) $values[0]['Avg'];
+            }
+        }
+        return (float) GetValue($id);
+    }
+
+    /** Hours yesterday during which a switch variable was true (from the archive), null if not logged. */
+    private function HoursOnYesterday(int $id): ?float
+    {
+        $archive = IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}')[0] ?? 0;
+        if ($archive <= 0 || !function_exists('AC_GetLoggedValues') || !@AC_GetLoggingStatus($archive, $id)) {
+            return null;
+        }
+        $from = strtotime('yesterday');
+        $to = strtotime('today');
+        $before = @AC_GetLoggedValues($archive, $id, 0, $from, 1);
+        $values = @AC_GetLoggedValues($archive, $id, $from, $to - 1, 0);
+        if (!is_array($before) || !is_array($values)) {
+            return null;
+        }
+        $state = $before !== [] ? (bool) $before[0]['Value'] : false;
+        $time = $from;
+        $hours = 0.0;
+        foreach (array_reverse($values) as $value) {
+            if ($state) {
+                $hours += ((int) $value['TimeStamp'] - $time) / 3600;
+            }
+            $time = (int) $value['TimeStamp'];
+            $state = (bool) $value['Value'];
+        }
+        if ($state) {
+            $hours += ($to - $time) / 3600;
+        }
+        return $hours;
+    }
+
+    /** Prefills the basic blocks with variables of known modules (OpenWeatherMap, Netatmo outdoor, Smartcar) – only empty fields. */
+    private function PrefillBase(): void
+    {
+        $done = [];
+        $set = function (string $field, int $module, string $ident, string $required = '') use (&$done): void
+        {
+            if ($this->ReadPropertyInteger($field) > 0 || isset($done[$field])) {
+                return;
+            }
+            foreach (IPS_GetInstanceListByModuleID(self::MODULE_IDS[$module]) as $instance) {
+                $id = @IPS_GetObjectIDByIdent($ident, $instance);
+                if ($id && ($required === '' || @IPS_GetObjectIDByIdent($required, $instance))) {
+                    $this->UpdateFormField($field, 'value', $id);
+                    $done[$field] = true;
+                    return;
+                }
+            }
+        };
+        $set('BaseTemperature', 2, 'Temperature', 'Windchill');
+        $set('BaseTemperature', 1, 'Temperature');
+        $set('BaseCondition', 1, 'Conditions');
+        $set('BaseTempMin', 1, 'DailyForecastTemperatureMin_00');
+        $set('BaseTempMax', 1, 'DailyForecastTemperatureMax_00');
+        $cars = json_decode($this->ReadPropertyString('BaseCars'), true) ?: [];
+        if ($cars === []) {
+            foreach (IPS_GetInstanceListByModuleID(self::MODULE_IDS[3]) as $instance) {
+                $soc = @IPS_GetObjectIDByIdent('BatteryLevel', $instance);
+                if ($soc) {
+                    $cars[] = ['Active'    => true, 'Name' => IPS_GetName($instance), 'SocVariable' => $soc, 'RangeVariable' => (int) @IPS_GetObjectIDByIdent('BatteryRange', $instance),
+                        'ChargingVariable' => (int) @IPS_GetObjectIDByIdent('IsCharging', $instance), 'AlertBelow' => 20];
+                }
+            }
+            $this->UpdateFormField('BaseCars', 'values', json_encode($cars));
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -447,6 +651,9 @@ class InfoAnnouncement extends IPSModule
     {
         $id = (int) ($block['ObjectID'] ?? 0);
         $template = (string) ($block['Text'] ?? '');
+        if ($id === -1) {
+            return $this->BaseItems();
+        }
         if ($id <= 0) {
             return [['text' => $this->Fill($template), 'severity' => 0]];
         }

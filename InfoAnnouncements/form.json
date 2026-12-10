@@ -135,6 +135,233 @@
         },
         {
             "type": "ExpansionPanel",
+            "caption": "Basic blocks",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Spoken after the intro, only what is selected. \"Yesterday\": if the variable is logged as counter in the archive, the value of yesterday is calculated, otherwise the current value is used (e.g. a \"yesterday\" variable of an energy calculator). 0 = no limit."
+                },
+                {
+                    "type": "Button",
+                    "caption": "Prefill from known modules (OpenWeatherMap, Netatmo, Smartcar)",
+                    "onClick": "IPS_RequestAction($id, 'PrefillBase', '');"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Weather"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseTemperature",
+                            "caption": "Outdoor temperature",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseCondition",
+                            "caption": "Weather condition (text)",
+                            "width": "400px"
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseTempMin",
+                            "caption": "Lowest temperature today",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseTempMax",
+                            "caption": "Highest temperature today",
+                            "width": "400px"
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "BaseColdBelow",
+                            "caption": "Alert below (°C)",
+                            "digits": 1
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "BaseHotAbove",
+                            "caption": "Alert above (°C)",
+                            "digits": 1
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Electricity and PV (kWh yesterday)"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseGrid",
+                            "caption": "Grid supply",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "BaseGridLimit",
+                            "caption": "Alert above (kWh)",
+                            "digits": 1
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseFeedIn",
+                            "caption": "Feed-in",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "BasePV",
+                            "caption": "PV yield",
+                            "width": "400px"
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Water (yesterday)"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseWater",
+                            "caption": "Water consumption",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "Select",
+                            "name": "BaseWaterUnit",
+                            "caption": "Unit of the variable",
+                            "options": [
+                                {
+                                    "caption": "Liter",
+                                    "value": 0
+                                },
+                                {
+                                    "caption": "m³",
+                                    "value": 1
+                                }
+                            ]
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "BaseWaterLimit",
+                            "caption": "Alert above (liters)",
+                            "digits": 0
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "BasePresence",
+                            "caption": "Presence (switch, logged)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "BaseWaterLimitAbsent",
+                            "caption": "Alert above if nobody was at home (< 4 h, liters)",
+                            "digits": 0
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "BaseCars",
+                    "caption": "E-cars",
+                    "rowCount": 3,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "160px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Battery (%)",
+                            "name": "SocVariable",
+                            "width": "220px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Range",
+                            "name": "RangeVariable",
+                            "width": "220px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Charging",
+                            "name": "ChargingVariable",
+                            "width": "200px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Alert below (%)",
+                            "name": "AlertBelow",
+                            "width": "auto",
+                            "add": 20,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 100
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Content",
             "expanded": true,
             "items": [
