@@ -589,7 +589,7 @@ class InfoAnnouncements extends IPSModule
             $this->LogMessage(sprintf($this->Translate('Speech synthesis failed: %s'), $e->getMessage()), KL_ERROR);
             return '';
         }
-        if (str_starts_with($mp3, 'http://') || str_starts_with($mp3, 'https://') || str_starts_with($mp3, '//')) {
+        if ($this->IsURL($mp3)) {
             return $mp3;
         }
         $media = @$this->GetIDForIdent('Speech');
@@ -603,6 +603,13 @@ class InfoAnnouncements extends IPSModule
         }
         IPS_SetMediaContent($media, base64_encode($mp3));
         return $this->BaseURL() . '/speech-' . $this->ReadAttributeString('HookToken') . '.mp3?v=' . time();
+    }
+
+    /** http(s) URL or Samba path (//server/share/file) – short, without blanks; base64 MP3 data also starts with "//". */
+    private function IsURL(string $value): bool
+    {
+        return strlen($value) < 1000 && preg_match('~^(https?://|//)[A-Za-z0-9.\-]+(:\d+)?/[^\s]*$~', $value) === 1
+            && (str_starts_with($value, 'http') || preg_match('~\.(mp3|wav|m4a|ogg)$~i', $value) === 1);
     }
 
     /** MP3 data (or a URL from a TTS script) of the text parts with the selected provider. */
@@ -627,7 +634,7 @@ class InfoAnnouncements extends IPSModule
                     throw new Exception($this->Translate('No TTS script selected'));
                 }
                 $result = trim((string) IPS_RunScriptWaitEx($script, ['TEXT' => $text]));
-                if (preg_match('~^(https?:)?//~', $result)) {
+                if ($this->IsURL($result)) {
                     return $result;
                 }
                 $decoded = base64_decode($result, true);
