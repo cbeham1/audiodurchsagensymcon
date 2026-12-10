@@ -1,0 +1,19 @@
+{
+    "id": "{50DEABB2-DEC7-4478-AEC3-226C5C6C8138}",
+    "name": "Info Announcements Gateway",
+    "type": 2,
+    "vendor": "",
+    "aliases": [
+        "Infodurchsagen Zentrale",
+        "Durchsagen Zentrale"
+    ],
+    "url": "https://github.com/cbeham1/audiodurchsagensymcon/blob/main/README.md",
+    "parentRequirements": [],
+    "childRequirements": [
+        "{8F98F60D-6D55-48CE-8116-CEB394EBD68E}"
+    ],
+    "implemented": [
+        "{65909626-05D0-46FB-80BE-CEEBAD772869}"
+    ],
+    "prefix": "INFOG"
+}

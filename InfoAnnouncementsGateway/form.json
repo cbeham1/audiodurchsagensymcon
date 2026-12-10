@@ -1,0 +1,345 @@
+{
+    "elements": [
+        {
+            "type": "ExpansionPanel",
+            "caption": "Output devices",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Supported: Sonos (MP3, several rooms at once, previous playback is restored), Echo (module Echo Remote, text), Fully Kiosk (MP3 or text), LG webOS (notification). Devices: \"All active\" or the groups ticked here. Power: variable that is switched on before (e.g. smart plug), then wait the delay."
+                },
+                {
+                    "type": "Button",
+                    "caption": "Search devices",
+                    "onClick": "IPS_RequestAction($id, 'SearchDevices', '');"
+                },
+                {
+                    "type": "List",
+                    "name": "Devices",
+                    "caption": "Devices",
+                    "rowCount": 10,
+                    "add": false,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Device",
+                            "name": "Name",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox",
+                                "enabled": false
+                            }
+                        },
+                        {
+                            "caption": "Type",
+                            "name": "Type",
+                            "width": "100px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox",
+                                "enabled": false
+                            }
+                        },
+                        {
+                            "caption": "Instance",
+                            "name": "InstanceID",
+                            "width": "90px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectInstance",
+                                "enabled": false
+                            }
+                        },
+                        {
+                            "caption": "Volume",
+                            "name": "Volume",
+                            "width": "80px",
+                            "add": 20,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 100
+                            }
+                        },
+                        {
+                            "caption": "Group 1",
+                            "name": "G1",
+                            "width": "75px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Group 2",
+                            "name": "G2",
+                            "width": "75px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Group 3",
+                            "name": "G3",
+                            "width": "75px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Power",
+                            "name": "PowerVariable",
+                            "width": "160px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Delay (s)",
+                            "name": "PowerDelay",
+                            "width": "80px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 90
+                            }
+                        },
+                        {
+                            "caption": "Only if on",
+                            "name": "EnableVariable",
+                            "width": "160px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "Select",
+                    "name": "EchoMode",
+                    "caption": "Echo",
+                    "options": [
+                        {
+                            "caption": "Speech (with volume)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Announcement with gong",
+                            "value": 1
+                        }
+                    ]
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "AudioScript",
+                    "caption": "Own output script"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The output script gets $_IPS['TEXT'], ['MP3'] (URL of the speech), ['BELL'] (URL of the bell) and ['TITLE'], e.g. for other players."
+                }
+            ],
+            "expanded": true
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Speech",
+            "items": [
+                {
+                    "type": "Select",
+                    "name": "TTSProvider",
+                    "caption": "Speech synthesis (for Sonos and Fully)",
+                    "options": [
+                        {
+                            "caption": "Google Cloud Text-to-Speech",
+                            "value": 0
+                        },
+                        {
+                            "caption": "AWS Polly instance",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Own script",
+                            "value": 2
+                        }
+                    ]
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "GoogleKey",
+                    "caption": "Google API key"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "GoogleVoice",
+                    "caption": "Google voice"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "MonthlyLimit",
+                    "caption": "Google limit per month (characters, 0 = none)",
+                    "minimum": 0
+                },
+                {
+                    "type": "Label",
+                    "name": "UsageLabel",
+                    "caption": ""
+                },
+                {
+                    "type": "SelectInstance",
+                    "name": "PollyInstance",
+                    "caption": "Polly instance"
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "TTSScript",
+                    "caption": "TTS script"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The TTS script gets $_IPS['TEXT'] and returns the MP3 data (raw or base64) or the URL of an MP3."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Bell",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Played before announcements with \"Bell\" (Sonos; Fully only without speech). Use a recording you are allowed to use. An announcement without blocks and texts plays only the bell."
+                },
+                {
+                    "type": "SelectMedia",
+                    "name": "BellMedia",
+                    "caption": "Bell (media object, MP3)"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "BellURL",
+                    "caption": "or URL of the bell (Samba share //server/share/file.mp3 or http)",
+                    "width": "600px"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Conditions",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Audio is only played if all these variables are true (e.g. presence, announcements allowed). Messages are always written."
+                },
+                {
+                    "type": "List",
+                    "name": "Conditions",
+                    "caption": "Conditions",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Variable",
+                            "name": "VariableID",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "ValidationTextBox",
+                            "name": "QuietFrom",
+                            "caption": "Quiet time from (HH:MM)"
+                        },
+                        {
+                            "type": "ValidationTextBox",
+                            "name": "QuietTo",
+                            "caption": "to"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Messages",
+            "items": [
+                {
+                    "type": "SelectInstance",
+                    "name": "NotifyVisualization",
+                    "caption": "Push to tile visualization",
+                    "validModules": [
+                        "{B5B875BB-9B76-45FD-4E67-2607E45B3AC4}"
+                    ]
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "NotifyOnlyAlerts",
+                    "caption": "Push only for alerts"
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "MessageScript",
+                    "caption": "Message script"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The message script gets $_IPS['TITLE'], ['TEXT'] (with line \"Notice: …\"), ['SPOKEN'], ['SEVERITY'] (0/1/2) and ['REASONS'], e.g. for an own message list."
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "BaseURL",
+                    "caption": "Address of Symcon for the players (empty = automatic, http://<IP>:3777)",
+                    "width": "600px"
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "RowLayout",
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "TestText",
+                    "caption": "Test text",
+                    "value": "Dies ist ein Test.",
+                    "width": "400px"
+                },
+                {
+                    "type": "Button",
+                    "caption": "Say on all active devices",
+                    "onClick": "INFOG_Say($id, $TestText);"
+                }
+            ]
+        }
+    ],
+    "status": [
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Google API key missing (needed for Sonos and Fully)"
+        }
+    ]
+}

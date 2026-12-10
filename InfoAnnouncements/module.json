@@ -1,17 +1,22 @@
 {
     "id": "{60BED25B-FAE7-40DD-BD2A-5CCA3B0E3058}",
-    "name": "Info Announcements",
+    "name": "Info Announcement",
     "type": 3,
     "vendor": "",
     "aliases": [
+        "Infodurchsage",
+        "Durchsage",
         "Infodurchsagen",
-        "Durchsagen",
-        "Sprachansagen",
+        "Sprachansage",
         "Morgendurchsage"
     ],
-    "url": "https://github.com/cbeham1/audiodurchsagensymcon/blob/main/InfoAnnouncements/README.md",
-    "parentRequirements": [],
+    "url": "https://github.com/cbeham1/audiodurchsagensymcon/blob/main/README.md",
+    "parentRequirements": [
+        "{65909626-05D0-46FB-80BE-CEEBAD772869}"
+    ],
     "childRequirements": [],
-    "implemented": [],
+    "implemented": [
+        "{8F98F60D-6D55-48CE-8116-CEB394EBD68E}"
+    ],
     "prefix": "INFOA"
 }

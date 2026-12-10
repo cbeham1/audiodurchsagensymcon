@@ -11,6 +11,11 @@ class ValidationTest extends TestCaseSymconValidation
         $this->validateLibrary(__DIR__ . '/..');
     }
 
+    public function testValidateInfoAnnouncementsGateway(): void
+    {
+        $this->validateModule(__DIR__ . '/../InfoAnnouncementsGateway');
+    }
+
     public function testValidateInfoAnnouncements(): void
     {
         $this->validateModule(__DIR__ . '/../InfoAnnouncements');
