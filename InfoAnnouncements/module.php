@@ -7,7 +7,7 @@ declare(strict_types=1);
  * with the announcement interface (<PREFIX>_GetAnnouncement), optionally with automatic sources and a bell before.
  * The text is sent to the parent "Info Announcements Gateway", which holds the output devices and the speech synthesis.
  */
-class InfoAnnouncements extends IPSModule
+class InfoAnnouncement extends IPSModule
 {
     private const GATEWAY = '{50DEABB2-DEC7-4478-AEC3-226C5C6C8138}';
     private const DATA_TO_PARENT = '{65909626-05D0-46FB-80BE-CEEBAD772869}';
