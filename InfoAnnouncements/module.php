@@ -82,6 +82,12 @@ class InfoAnnouncement extends IPSModule
             $this->RegisterMessage(0, IPS_KERNELSTARTED);
             return;
         }
+        if (IPS_GetInstance($this->InstanceID)[ConnectionID] === 0) {
+            $this->ConnectParent(self::GATEWAY);
+        }
+        if (IPS_GetVariable($this->GetIDForIdent(Active))[VariableUpdated] === 0) {
+            $this->SetValue(Active, true);
+        }
         $this->Schedule();
     }
 
