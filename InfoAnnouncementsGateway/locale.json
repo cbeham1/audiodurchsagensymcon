@@ -70,6 +70,7 @@
             "Variable": "Variable",
             "Volume": "Lautstärke",
             "WebHook Control not found, MP3 output is not available": "WebHook Control nicht gefunden, MP3-Ausgabe nicht möglich",
+            "Write message entry": "Meldungseintrag schreiben",
             "condition %s": "Bedingung %s",
             "or URL of the bell (Samba share //server/share/file.mp3 or http)": "oder URL der Glocken (Samba-Freigabe //server/freigabe/datei.mp3 oder http)",
             "quiet time": "Ruhezeit",

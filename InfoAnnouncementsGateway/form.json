@@ -286,6 +286,12 @@
             "caption": "Messages",
             "items": [
                 {
+                    "type": "CheckBox",
+                    "name": "MessageEnabled",
+                    "caption": "Write message entry",
+                    "onChange": "IPS_RequestAction($id, 'MessageEnabled', $MessageEnabled);"
+                },
+                {
                     "type": "SelectInstance",
                     "name": "MessageList",
                     "caption": "Message entry in message list (Meldungszentrale)",
@@ -320,7 +326,8 @@
                             "caption": "Display duration (hours, 0 = until confirmed)",
                             "minimum": 0
                         }
-                    ]
+                    ],
+                    "name": "MessageCategories"
                 },
                 {
                     "type": "SelectInstance",

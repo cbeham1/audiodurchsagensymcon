@@ -2,7 +2,7 @@
     "elements": [
         {
             "type": "Label",
-            "caption": "One announcement. Output devices, speech synthesis, bell and conditions are set in the parent instance \"Info Announcements Gateway\" (created automatically). Placeholders: {weekday}, {date}, {time}, {var:12345} (formatted value of a variable)."
+            "caption": "One announcement. Output devices, speech synthesis, bell and conditions are set in the parent instance \"Info Announcements Gateway\" (created automatically). Placeholders: {weekday}, {date}, {time}, {daytype}, {events}, {var:12345} (formatted value of a variable)."
         },
         {
             "type": "RowLayout",
@@ -284,9 +284,97 @@
             ]
         },
         {
-            "type": "SelectVariable",
-            "name": "WorkdayVariable",
-            "caption": "Workday variable (true = workday, for \"Workdays\" / \"Days off\"; empty = Monday to Friday)"
+            "type": "ExpansionPanel",
+            "caption": "Calendar",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "For the placeholder {daytype} (e.g. \"Workday, autumn holidays\") and the days \"Workdays\" / \"Days off\"."
+                },
+                {
+                    "type": "Select",
+                    "name": "HolidayCountry",
+                    "caption": "Public holidays",
+                    "options": [
+                        {
+                            "caption": "none",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Austria",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Germany (nationwide)",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Switzerland (nationwide)",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Italy (nationwide)",
+                            "value": 4
+                        },
+                        {
+                            "caption": "France (nationwide)",
+                            "value": 5
+                        }
+                    ]
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "ExtraHolidays",
+                    "caption": "Additional public holidays (DD.MM Name; …), e.g. 04.05 St. Florian",
+                    "width": "600px"
+                },
+                {
+                    "type": "SelectInstance",
+                    "name": "CalendarInstance",
+                    "caption": "Calendar (iCal Calendar Reader) for school holidays, {events} and holidays",
+                    "validModules": [
+                        "{5127CDDC-2859-4223-A870-4D26AC83622C}"
+                    ]
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CalendarHolidays",
+                    "caption": "All-day appointments of this calendar are public holidays (own holiday calendar)"
+                },
+                {
+                    "type": "List",
+                    "name": "Vacations",
+                    "caption": "School holidays: switch variable (on = holidays), text variable containing the name, or empty variable = name searched in today's appointments of the calendar",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Variable",
+                            "name": "VariableID",
+                            "width": "300px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "WorkdayVariable",
+                    "caption": "Workday variable (true = workday, for \"Workdays\" / \"Days off\"; empty = Monday to Friday)"
+                }
+            ]
         },
         {
             "type": "RowLayout",
@@ -294,7 +382,7 @@
                 {
                     "type": "Select",
                     "name": "MessageWhen",
-                    "caption": "Message entry",
+                    "caption": "Message entry (if switched on in the gateway)",
                     "options": [
                         {
                             "caption": "always",

@@ -43,6 +43,7 @@ class InfoAnnouncementsGateway extends IPSModule
         $this->RegisterPropertyInteger('NotifyVisualization', 0);
         $this->RegisterPropertyBoolean('NotifyOnlyAlerts', false);
         $this->RegisterPropertyInteger('MessageScript', 0);
+        $this->RegisterPropertyBoolean('MessageEnabled', false);
         $this->RegisterPropertyInteger('MessageList', 0);
         $this->RegisterPropertyInteger('MessageCategoryInfo', -1);
         $this->RegisterPropertyInteger('MessageCategoryNotice', 2);
@@ -111,6 +112,11 @@ class InfoAnnouncementsGateway extends IPSModule
             case 'SayTest':
                 $this->Say((string) $Value);
                 break;
+            case 'MessageEnabled':
+                foreach (['MessageList', 'MessageCategories'] as $field) {
+                    $this->UpdateFormField($field, 'visible', (bool) $Value);
+                }
+                break;
             default:
                 throw new Exception('Invalid ident');
         }
@@ -124,6 +130,9 @@ class InfoAnnouncementsGateway extends IPSModule
             foreach ($items as &$item) {
                 if (($item['name'] ?? '') === 'Devices') {
                     $item['values'] = $this->DeviceRows(false);
+                }
+                if (in_array($item['name'] ?? '', ['MessageList', 'MessageCategories'], true)) {
+                    $item['visible'] = $this->ReadPropertyBoolean('MessageEnabled');
                 }
                 if (($item['name'] ?? '') === 'UsageLabel') {
                     $usage = json_decode($this->ReadAttributeString('Usage'), true) ?: [];
@@ -297,7 +306,7 @@ class InfoAnnouncementsGateway extends IPSModule
     {
         $when = (int) ($a['messageWhen'] ?? 0);
         $list = (int) ($a['messageList'] ?? 0) > 0 ? (int) $a['messageList'] : $this->ReadPropertyInteger('MessageList');
-        if ($message === '' || $when === 2 || ($when === 1 && $severity === 0) || $list <= 0 || !IPS_InstanceExists($list) || !function_exists('MZ_AddMessage')) {
+        if (!$this->ReadPropertyBoolean('MessageEnabled') || $message === '' || $when === 2 || ($when === 1 && $severity === 0) || $list <= 0 || !IPS_InstanceExists($list) || !function_exists('MZ_AddMessage')) {
             return;
         }
         $category = [$this->ReadPropertyInteger('MessageCategoryInfo'), $this->ReadPropertyInteger('MessageCategoryNotice'),

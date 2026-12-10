@@ -11,6 +11,8 @@ class InfoAnnouncement extends IPSModule
 {
     private const GATEWAY = '{50DEABB2-DEC7-4478-AEC3-226C5C6C8138}';
     private const DATA_TO_PARENT = '{65909626-05D0-46FB-80BE-CEEBAD772869}';
+    // "Warn- und Alarmmeldungen" (WarnHub): official warnings via WHUB_GetActiveWarnings
+    private const WARNHUB = '{97621F9C-C61B-4A7F-9B03-C34BC58B04A6}';
     private const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     private const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     /**
@@ -25,7 +27,6 @@ class InfoAnnouncement extends IPSModule
         ['{1023DB4A-D491-A0D5-17CD-380D3578D0FA}', 'Temperature', 'Windchill', 'Outdoor temperature {value}.', 2, '-10', 'Cold', 0],
         ['{9354E28B-4E62-AEE5-8F88-BECA9F3F4F8F}', 'CurrentPrice', '', 'Current electricity price {value}.', 0, '', '', 0],
         ['{257DD4E8-9705-462E-89FC-56D0A1038353}', 'PVF_kWhToday', 'PVF_kWhTomorrow', 'PV forecast today {value}, tomorrow {ident:PVF_kWhTomorrow}.', 0, '', '', 0],
-        ['{97621F9C-C61B-4A7F-9B03-C34BC58B04A6}', 'AktiveWarnungen', 'StatusText', 'Official warnings: {ident:StatusText}', 1, '0', 'Official warning', 2],
         ['{AE370BEA-2B51-4C64-A147-0CCE3494FE08}', 'sunrise', 'sunset', 'Sunrise {clock:sunrise}, sunset {clock:sunset}.', 0, '', '', 0],
         ['{A84E350B-55B7-2841-A6F1-C0B17FA0C4CD}', 'ErrorCode', 'ErrorText', '{name}: {ident:ErrorText}', 4, '0', 'Wallbox', 2]
     ];
@@ -39,12 +40,17 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterPropertyBoolean('Bell', false);
         $this->RegisterPropertyInteger('Group', 0);
         $this->RegisterPropertyInteger('AutoSources', 1);
-        $this->RegisterPropertyString('Intro', $this->Translate('Good morning. Today is {weekday}, {date}.'));
+        $this->RegisterPropertyString('Intro', $this->Translate('Good morning. Today is {weekday}, {date}. {daytype}.'));
         $this->RegisterPropertyString('Outro', '');
         $this->RegisterPropertyString('Blocks', '[]');
         $this->RegisterPropertyInteger('WorkdayVariable', 0);
         $this->RegisterPropertyInteger('MessageList', 0);
         $this->RegisterPropertyInteger('MessageWhen', 0);
+        $this->RegisterPropertyInteger('HolidayCountry', 1);
+        $this->RegisterPropertyString('ExtraHolidays', '');
+        $this->RegisterPropertyString('Vacations', '[]');
+        $this->RegisterPropertyInteger('CalendarInstance', 0);
+        $this->RegisterPropertyBoolean('CalendarHolidays', false);
 
         $this->RegisterAttributeInteger('Fired', 0);
         $this->RegisterTimer('Schedule', 0, 'INFOA_Schedule($_IPS[\'TARGET\']);');
@@ -73,7 +79,10 @@ class InfoAnnouncement extends IPSModule
         foreach ($this->GetReferenceList() as $reference) {
             $this->UnregisterReference($reference);
         }
-        $ids = [$this->ReadPropertyInteger('WorkdayVariable'), $this->ReadPropertyInteger('MessageList')];
+        $ids = [$this->ReadPropertyInteger('WorkdayVariable'), $this->ReadPropertyInteger('MessageList'), $this->ReadPropertyInteger('CalendarInstance')];
+        foreach (json_decode($this->ReadPropertyString('Vacations'), true) ?: [] as $row) {
+            $ids[] = (int) ($row['VariableID'] ?? 0);
+        }
         foreach ($this->BlockRows() as $row) {
             $ids[] = (int) ($row['ObjectID'] ?? 0);
         }
@@ -266,7 +275,11 @@ class InfoAnnouncement extends IPSModule
                     $result = (string) IPS_RunScriptWaitEx($id, ['CONTEXT' => $context, 'ANNOUNCEMENT' => IPS_GetName($this->InstanceID), 'TEXT' => $template]);
                     return $this->ParseItems($result);
                 case OBJECTTYPE_INSTANCE:
-                    $prefix = (string) (IPS_GetModule(IPS_GetInstance($id)['ModuleInfo']['ModuleID'])['Prefix'] ?? '');
+                    $module = IPS_GetInstance($id)['ModuleInfo']['ModuleID'];
+                    if ($module === self::WARNHUB) {
+                        return $this->WarningItems($id);
+                    }
+                    $prefix = (string) (IPS_GetModule($module)['Prefix'] ?? '');
                     $function = $prefix . '_GetAnnouncement';
                     if ($prefix === '' || !function_exists($function)) {
                         $this->LogMessage(sprintf($this->Translate('Instance #%d has no announcement interface'), $id), KL_WARNING);
@@ -285,6 +298,39 @@ class InfoAnnouncement extends IPSModule
             $this->LogMessage(sprintf($this->Translate('Block object #%d failed: %s'), $id, $e->getMessage()), KL_WARNING);
         }
         return [];
+    }
+
+    /**
+     * Official warnings of a WarnHub instance as sentences, e.g. "Official warning of heavy rain until tomorrow 08:00."
+     * One item per event; severity Minor = notice, Moderate/Severe/Extreme = alert.
+     */
+    private function WarningItems(int $id): array
+    {
+        if (!function_exists('WHUB_GetActiveWarnings')) {
+            return [];
+        }
+        $data = json_decode((string) WHUB_GetActiveWarnings($id), true);
+        $items = [];
+        $seen = [];
+        foreach (($data['warnings'] ?? []) as $warning) {
+            $event = trim((string) ($warning['event'] ?? ''));
+            if ($event === '' || isset($seen[mb_strtolower($event)])) {
+                continue;
+            }
+            $seen[mb_strtolower($event)] = true;
+            $event = mb_convert_case(mb_strtolower($event), MB_CASE_TITLE);
+            $expires = (int) ($warning['expiresTs'] ?? 0);
+            $until = '';
+            if ($expires > time()) {
+                $day = date('Y-m-d', $expires) === date('Y-m-d') ? $this->Translate('today')
+                    : (date('Y-m-d', $expires) === date('Y-m-d', strtotime('+1 day')) ? $this->Translate('tomorrow') : date('j.n.', $expires));
+                $until = ' ' . sprintf($this->Translate('until %s %s'), $day, date('H:i', $expires));
+            }
+            $severity = in_array((string) ($warning['severity'] ?? ''), ['Moderate', 'Severe', 'Extreme'], true) ? 2 : 1;
+            $items[] = ['text' => sprintf($this->Translate('Official warning of %s%s.'), $event, $until), 'severity' => $severity,
+                'reason'       => sprintf($this->Translate('Warning %s'), $event)];
+        }
+        return $items;
     }
 
     /** JSON of the announcement interface ({"items":[…]}) or plain text. */
@@ -342,6 +388,12 @@ class InfoAnnouncement extends IPSModule
             [date('j.') . ' ' . $this->Translate(self::MONTHS[(int) date('n') - 1]), date('H:i'), $this->Translate(self::WEEKDAYS[(int) date('w')])],
             $text
         );
+        if (str_contains($text, '{daytype}')) {
+            $text = str_replace('{daytype}', $this->DayTypeText(time()), $text);
+        }
+        if (str_contains($text, '{events}')) {
+            $text = str_replace('{events}', $this->EventsText(), $text);
+        }
         return (string) preg_replace_callback('/\{var:(\d+)\}/', function ($m)
         {
             $id = (int) $m[1];
@@ -385,10 +437,7 @@ class InfoAnnouncement extends IPSModule
             return $weekday === $days - 5;
         }
         if ($days === 3 || $days === 4) {
-            $variable = $this->ReadPropertyInteger('WorkdayVariable');
-            $workday = $variable > 0 && IPS_VariableExists($variable) && date('Y-m-d', $time) === date('Y-m-d')
-                ? (bool) GetValue($variable)
-                : ($weekday >= 1 && $weekday <= 5);
+            $workday = $this->IsWorkday($time);
             return $days === 3 ? $workday : !$workday;
         }
         return match ($days) {
@@ -396,6 +445,156 @@ class InfoAnnouncement extends IPSModule
             2       => $weekday === 0 || $weekday === 6,
             default => true
         };
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Calendar: workday, public holidays, school holidays
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** Workday: workday variable (for today) if set, otherwise Monday–Friday without public holiday. */
+    private function IsWorkday(int $time): bool
+    {
+        $variable = $this->ReadPropertyInteger('WorkdayVariable');
+        if ($variable > 0 && IPS_VariableExists($variable) && date('Y-m-d', $time) === date('Y-m-d')) {
+            return (bool) GetValue($variable);
+        }
+        $weekday = (int) date('w', $time);
+        return $weekday >= 1 && $weekday <= 5 && $this->PublicHoliday($time) === '';
+    }
+
+    /** "Workday", "Weekend" or "Public holiday, <name>", plus ", <school holidays>" – for {daytype}. */
+    private function DayTypeText(int $time): string
+    {
+        $holiday = $this->PublicHoliday($time);
+        if ($holiday !== '') {
+            $text = sprintf($this->Translate('Public holiday, %s'), $holiday);
+        } else {
+            $text = $this->Translate($this->IsWorkday($time) ? 'Workday' : 'Weekend');
+        }
+        $vacation = $this->SchoolHolidays();
+        return $vacation === '' ? $text : $text . ', ' . $vacation;
+    }
+
+    /**
+     * Name of the school holidays from the list: switch variable on, text variable containing the name,
+     * or – without variable – an appointment of the calendar today containing the name. '' = none.
+     */
+    private function SchoolHolidays(): string
+    {
+        foreach (json_decode($this->ReadPropertyString('Vacations'), true) ?: [] as $row) {
+            $id = (int) ($row['VariableID'] ?? 0);
+            $name = trim((string) ($row['Name'] ?? ''));
+            if ($id <= 0 && $name !== '') {
+                foreach ($this->CalendarToday(time()) as $event) {
+                    if (mb_stripos($event['name'], $name) !== false) {
+                        return $name;
+                    }
+                }
+                continue;
+            }
+            if ($id <= 0 || !IPS_VariableExists($id)) {
+                continue;
+            }
+            $value = GetValue($id);
+            if (is_string($value)) {
+                if ($name !== '' && mb_stripos($value, $name) !== false) {
+                    return $name;
+                }
+            } elseif ((bool) $value) {
+                return $name !== '' ? $name : $this->Translate('School holidays');
+            }
+        }
+        return '';
+    }
+
+    /** Name of the public holiday on that day ('' = none): country (1 AT, 2 DE, 3 CH, 4 IT, 5 FR) plus own days "DD.MM Name; …". */
+    private function PublicHoliday(int $time): string
+    {
+        if ($this->ReadPropertyBoolean('CalendarHolidays')) {
+            foreach ($this->CalendarToday($time) as $event) {
+                if ($event['allDay']) {
+                    return $event['name'];
+                }
+            }
+        }
+        $date = date('d.m', $time);
+        foreach (preg_split('/[;\n]+/', $this->ReadPropertyString('ExtraHolidays')) ?: [] as $entry) {
+            if (preg_match('/^\s*(\d{1,2})\.(\d{1,2})\.?\s+(.+?)\s*$/u', $entry, $m) && sprintf('%02d.%02d', $m[1], $m[2]) === $date) {
+                return $m[3];
+            }
+        }
+        $year = (int) date('Y', $time);
+        $easter = $this->EasterSunday($year);
+        $offset = (int) round((mktime(0, 0, 0, (int) date('n', $time), (int) date('j', $time), $year) - $easter) / 86400);
+        $fixed = [
+            1 => ['01.01' => 'New Year', '06.01' => 'Epiphany', '01.05' => 'Labour Day', '15.08' => 'Assumption Day', '26.10' => 'National Day',
+                '01.11'   => 'All Saints\' Day', '08.12' => 'Immaculate Conception', '25.12' => 'Christmas Day', '26.12' => 'St. Stephen\'s Day'],
+            2 => ['01.01' => 'New Year', '01.05' => 'Labour Day', '03.10' => 'German Unity Day', '25.12' => 'Christmas Day', '26.12' => 'Second Day of Christmas'],
+            3 => ['01.01' => 'New Year', '01.08' => 'Swiss National Day', '25.12' => 'Christmas Day', '26.12' => 'St. Stephen\'s Day'],
+            4 => ['01.01' => 'New Year', '06.01' => 'Epiphany', '25.04' => 'Liberation Day', '01.05' => 'Labour Day', '02.06' => 'Republic Day',
+                '15.08'   => 'Assumption Day', '01.11' => 'All Saints\' Day', '08.12' => 'Immaculate Conception', '25.12' => 'Christmas Day', '26.12' => 'St. Stephen\'s Day'],
+            5 => ['01.01' => 'New Year', '01.05' => 'Labour Day', '08.05' => 'Victory in Europe Day', '14.07' => 'National Day', '15.08' => 'Assumption Day',
+                '01.11'   => 'All Saints\' Day', '11.11' => 'Armistice Day', '25.12' => 'Christmas Day']
+        ];
+        $moving = [
+            1 => [1 => 'Easter Monday', 39 => 'Ascension Day', 50 => 'Whit Monday', 60 => 'Corpus Christi'],
+            2 => [-2 => 'Good Friday', 1 => 'Easter Monday', 39 => 'Ascension Day', 50 => 'Whit Monday'],
+            3 => [-2 => 'Good Friday', 1 => 'Easter Monday', 39 => 'Ascension Day', 50 => 'Whit Monday'],
+            4 => [1 => 'Easter Monday'],
+            5 => [1 => 'Easter Monday', 39 => 'Ascension Day', 50 => 'Whit Monday']
+        ];
+        $country = $this->ReadPropertyInteger('HolidayCountry');
+        if (isset($fixed[$country][$date])) {
+            return $this->Translate($fixed[$country][$date]);
+        }
+        return isset($moving[$country][$offset]) ? $this->Translate($moving[$country][$offset]) : '';
+    }
+
+    /** Appointments of the selected calendar (iCal Calendar Reader) on the day of $time: [name, from, allDay], sorted by time. */
+    private function CalendarToday(int $time): array
+    {
+        $calendar = $this->ReadPropertyInteger('CalendarInstance');
+        if ($calendar <= 0 || !IPS_InstanceExists($calendar) || !function_exists('ICCR_GetCachedCalendar')) {
+            return [];
+        }
+        $start = strtotime('today', $time);
+        $end = $start + 86400;
+        $events = [];
+        foreach (json_decode((string) @ICCR_GetCachedCalendar($calendar), true) ?: [] as $event) {
+            $from = (int) ($event['From'] ?? 0);
+            $to = (int) ($event['To'] ?? $from);
+            $name = trim((string) ($event['Name'] ?? ''));
+            if ($name !== '' && $from < $end && max($to, $from + 1) > $start) {
+                $events[] = ['name' => $name, 'from' => $from, 'allDay' => !empty($event['allDay'])];
+            }
+        }
+        usort($events, fn ($a, $b) => [!$a['allDay'], $a['from']] <=> [!$b['allDay'], $b['from']]);
+        return $events;
+    }
+
+    /** {events}: appointments of today, e.g. "Dentist at 10:00, Waste paper" ('' = none). */
+    private function EventsText(): string
+    {
+        $parts = [];
+        foreach ($this->CalendarToday(time()) as $event) {
+            $parts[] = $event['allDay'] || $event['from'] < strtotime('today') ? $event['name'] : sprintf($this->Translate('%s at %s'), $event['name'], date('H:i', $event['from']));
+        }
+        return implode(', ', $parts);
+    }
+
+    /** Easter Sunday (Gregorian, algorithm of Gauss/Lichtenberg) as timestamp at 0:00. */
+    private function EasterSunday(int $year): int
+    {
+        $k = intdiv($year, 100);
+        $m = 15 + intdiv(3 * $k + 3, 4) - intdiv(8 * $k + 13, 25);
+        $s = 2 - intdiv(3 * $k + 3, 4);
+        $a = $year % 19;
+        $d = (19 * $a + $m) % 30;
+        $r = intdiv($d + intdiv($a, 11), 29);
+        $og = 21 + $d - $r;
+        $sz = 7 - ($year + intdiv($year, 4) + $s) % 7;
+        $oe = 7 - ($og - $sz) % 7;
+        return mktime(0, 0, 0, 3, $og + $oe, $year);
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -442,6 +641,9 @@ class InfoAnnouncement extends IPSModule
             if ($prefix !== '' && $prefix !== 'INFOA' && function_exists($prefix . '_GetAnnouncement')) {
                 $sources[] = $row($id, '');
             }
+        }
+        foreach (IPS_GetInstanceListByModuleID(self::WARNHUB) as $id) {
+            $sources[] = $row($id, '');
         }
         $catalogued = [];
         foreach (self::CATALOG as [$module, $ident, $required, $text, $condition, $value, $reason, $min]) {
