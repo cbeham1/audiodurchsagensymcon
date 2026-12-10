@@ -1,0 +1,687 @@
+{
+    "elements": [
+        {
+            "type": "ExpansionPanel",
+            "caption": "Announcements",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Times and days of the announcements. Placeholders in intro and outro: {weekday}, {date}, {time}, {var:12345} (formatted value of a variable)."
+                },
+                {
+                    "type": "List",
+                    "name": "Announcements",
+                    "caption": "Announcements",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "130px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Time",
+                            "name": "Time",
+                            "width": "80px",
+                            "add": "12:00",
+                            "edit": {
+                                "type": "ValidationTextBox",
+                                "validate": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+                            }
+                        },
+                        {
+                            "caption": "Days",
+                            "name": "Days",
+                            "width": "150px",
+                            "add": 0,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "Daily",
+                                        "value": 0
+                                    },
+                                    {
+                                        "caption": "Monday to Friday",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Saturday and Sunday",
+                                        "value": 2
+                                    },
+                                    {
+                                        "caption": "Workdays",
+                                        "value": 3
+                                    },
+                                    {
+                                        "caption": "Days off",
+                                        "value": 4
+                                    },
+                                    {
+                                        "caption": "Monday",
+                                        "value": 6
+                                    },
+                                    {
+                                        "caption": "Tuesday",
+                                        "value": 7
+                                    },
+                                    {
+                                        "caption": "Wednesday",
+                                        "value": 8
+                                    },
+                                    {
+                                        "caption": "Thursday",
+                                        "value": 9
+                                    },
+                                    {
+                                        "caption": "Friday",
+                                        "value": 10
+                                    },
+                                    {
+                                        "caption": "Saturday",
+                                        "value": 11
+                                    },
+                                    {
+                                        "caption": "Sunday",
+                                        "value": 5
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "caption": "Bell",
+                            "name": "Bell",
+                            "width": "70px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Devices",
+                            "name": "Group",
+                            "width": "130px",
+                            "add": 0,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "All active",
+                                        "value": 0
+                                    },
+                                    {
+                                        "caption": "Group 1",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Group 2",
+                                        "value": 2
+                                    },
+                                    {
+                                        "caption": "Group 3",
+                                        "value": 3
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "caption": "Intro",
+                            "name": "Intro",
+                            "width": "250px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Outro",
+                            "name": "Outro",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Content",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Blocks of the announcements, in the order of the position. Object: none = only the text; variable = text with {value} (formatted) or {raw}, empty = name and value; script = its return value (text or JSON of the announcement interface); instance = sentences of a module with announcement interface (e.g. Pollen, Venta, Xplora, Withings, Roborock, SureFlap), the text is put in front."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Alert if: marks the block as alert (red message, line \"Notice: reason\"). Minimum level: 0 always, 1 only notices and alerts, 2 only alerts – e.g. a variable that should only be announced when its condition is met."
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Select",
+                            "name": "SourceAnnouncement",
+                            "caption": "Add sources to",
+                            "options": []
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Search modules with announcement interface",
+                            "onClick": "IPS_RequestAction($id, 'SearchSources', $SourceAnnouncement);"
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "Blocks",
+                    "caption": "Blocks",
+                    "rowCount": 12,
+                    "add": true,
+                    "delete": true,
+                    "sort": {
+                        "column": "Position",
+                        "direction": "ascending"
+                    },
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Announcement",
+                            "name": "Announcement",
+                            "width": "130px",
+                            "add": "",
+                            "edit": {
+                                "type": "Select",
+                                "options": []
+                            }
+                        },
+                        {
+                            "caption": "Position",
+                            "name": "Position",
+                            "width": "80px",
+                            "add": 100,
+                            "edit": {
+                                "type": "NumberSpinner"
+                            }
+                        },
+                        {
+                            "caption": "Object",
+                            "name": "ObjectID",
+                            "width": "220px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectObject"
+                            }
+                        },
+                        {
+                            "caption": "Text",
+                            "name": "Text",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Alert if",
+                            "name": "Condition",
+                            "width": "110px",
+                            "add": 0,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "never",
+                                        "value": 0
+                                    },
+                                    {
+                                        "caption": "greater than",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "less than",
+                                        "value": 2
+                                    },
+                                    {
+                                        "caption": "equal to",
+                                        "value": 3
+                                    },
+                                    {
+                                        "caption": "not equal to",
+                                        "value": 4
+                                    },
+                                    {
+                                        "caption": "true / on",
+                                        "value": 5
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "caption": "Value",
+                            "name": "Value",
+                            "width": "80px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Reason",
+                            "name": "Reason",
+                            "width": "120px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Minimum level",
+                            "name": "MinSeverity",
+                            "width": "110px",
+                            "add": 0,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "0 always",
+                                        "value": 0
+                                    },
+                                    {
+                                        "caption": "1 notice",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "2 alert",
+                                        "value": 2
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Output devices",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Supported: Sonos (MP3, several rooms at once, previous playback is restored), Echo (module Echo Remote, text), Fully Kiosk (MP3 or text), LG webOS (notification). Devices: \"All active\" or the groups ticked here. Power: variable that is switched on before (e.g. smart plug), then wait the delay."
+                },
+                {
+                    "type": "Button",
+                    "caption": "Search devices",
+                    "onClick": "IPS_RequestAction($id, 'SearchDevices', '');"
+                },
+                {
+                    "type": "List",
+                    "name": "Devices",
+                    "caption": "Devices",
+                    "rowCount": 10,
+                    "add": false,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Device",
+                            "name": "Name",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox",
+                                "enabled": false
+                            }
+                        },
+                        {
+                            "caption": "Type",
+                            "name": "Type",
+                            "width": "100px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox",
+                                "enabled": false
+                            }
+                        },
+                        {
+                            "caption": "Instance",
+                            "name": "InstanceID",
+                            "width": "90px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectInstance",
+                                "enabled": false
+                            }
+                        },
+                        {
+                            "caption": "Volume",
+                            "name": "Volume",
+                            "width": "80px",
+                            "add": 20,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 100
+                            }
+                        },
+                        {
+                            "caption": "Group 1",
+                            "name": "G1",
+                            "width": "75px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Group 2",
+                            "name": "G2",
+                            "width": "75px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Group 3",
+                            "name": "G3",
+                            "width": "75px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Power",
+                            "name": "PowerVariable",
+                            "width": "160px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Delay (s)",
+                            "name": "PowerDelay",
+                            "width": "80px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 90
+                            }
+                        },
+                        {
+                            "caption": "Only if on",
+                            "name": "EnableVariable",
+                            "width": "160px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "Select",
+                    "name": "EchoMode",
+                    "caption": "Echo",
+                    "options": [
+                        {
+                            "caption": "Speech (with volume)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Announcement with gong",
+                            "value": 1
+                        }
+                    ]
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "AudioScript",
+                    "caption": "Own output script"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The output script gets $_IPS['TEXT'], ['MP3'] (URL of the speech), ['BELL'] (URL of the bell) and ['TITLE'], e.g. for other players."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Speech",
+            "items": [
+                {
+                    "type": "Select",
+                    "name": "TTSProvider",
+                    "caption": "Speech synthesis (for Sonos and Fully)",
+                    "options": [
+                        {
+                            "caption": "Google Cloud Text-to-Speech",
+                            "value": 0
+                        },
+                        {
+                            "caption": "AWS Polly instance",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Own script",
+                            "value": 2
+                        }
+                    ]
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "GoogleKey",
+                    "caption": "Google API key"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "GoogleVoice",
+                    "caption": "Google voice"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "MonthlyLimit",
+                    "caption": "Google limit per month (characters, 0 = none)",
+                    "minimum": 0
+                },
+                {
+                    "type": "Label",
+                    "name": "UsageLabel",
+                    "caption": ""
+                },
+                {
+                    "type": "SelectInstance",
+                    "name": "PollyInstance",
+                    "caption": "Polly instance"
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "TTSScript",
+                    "caption": "TTS script"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The TTS script gets $_IPS['TEXT'] and returns the MP3 data (raw or base64) or the URL of an MP3."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Bell",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Played before announcements with \"Bell\" (Sonos; Fully only without speech). Use a recording you are allowed to use. An announcement without blocks and texts plays only the bell."
+                },
+                {
+                    "type": "SelectMedia",
+                    "name": "BellMedia",
+                    "caption": "Bell (media object, MP3)"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "BellURL",
+                    "caption": "or URL of the bell (Samba share //server/share/file.mp3 or http)",
+                    "width": "600px"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Conditions",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Audio is only played if all these variables are true (e.g. presence, announcements allowed). Messages are always written."
+                },
+                {
+                    "type": "List",
+                    "name": "Conditions",
+                    "caption": "Conditions",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Variable",
+                            "name": "VariableID",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "ValidationTextBox",
+                            "name": "QuietFrom",
+                            "caption": "Quiet time from (HH:MM)"
+                        },
+                        {
+                            "type": "ValidationTextBox",
+                            "name": "QuietTo",
+                            "caption": "to"
+                        }
+                    ]
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "WorkdayVariable",
+                    "caption": "Workday variable (true = workday, for \"Workdays\" / \"Days off\"; empty = Monday to Friday)"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Messages",
+            "items": [
+                {
+                    "type": "SelectInstance",
+                    "name": "NotifyVisualization",
+                    "caption": "Push to tile visualization",
+                    "validModules": [
+                        "{B5B875BB-9B76-45FD-4E67-2607E45B3AC4}"
+                    ]
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "NotifyOnlyAlerts",
+                    "caption": "Push only for alerts"
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "MessageScript",
+                    "caption": "Message script"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The message script gets $_IPS['TITLE'], ['TEXT'] (with line \"Notice: …\"), ['SPOKEN'], ['SEVERITY'] (0/1/2) and ['REASONS'], e.g. for an own message list."
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "BaseURL",
+                    "caption": "Address of Symcon for the players (empty = automatic, http://<IP>:3777)",
+                    "width": "600px"
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "RowLayout",
+            "items": [
+                {
+                    "type": "Select",
+                    "name": "PreviewAnnouncement",
+                    "caption": "Announcement",
+                    "options": []
+                },
+                {
+                    "type": "Button",
+                    "caption": "Preview text",
+                    "onClick": "IPS_RequestAction($id, 'Preview', $PreviewAnnouncement);"
+                },
+                {
+                    "type": "Button",
+                    "caption": "Announce now",
+                    "onClick": "IPS_RequestAction($id, 'RunNow', $PreviewAnnouncement);"
+                }
+            ]
+        },
+        {
+            "type": "Label",
+            "name": "PreviewText",
+            "caption": "",
+            "visible": false
+        }
+    ],
+    "status": [
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Google API key missing (needed for Sonos and Fully)"
+        }
+    ]
+}

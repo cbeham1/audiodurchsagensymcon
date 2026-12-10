@@ -1,0 +1,17 @@
+{
+    "id": "{60BED25B-FAE7-40DD-BD2A-5CCA3B0E3058}",
+    "name": "Info Announcements",
+    "type": 3,
+    "vendor": "",
+    "aliases": [
+        "Infodurchsagen",
+        "Durchsagen",
+        "Sprachansagen",
+        "Morgendurchsage"
+    ],
+    "url": "https://github.com/cbeham1/audiodurchsagensymcon/blob/main/InfoAnnouncements/README.md",
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "INFOA"
+}

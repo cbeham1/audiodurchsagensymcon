@@ -1,0 +1,19 @@
+{
+    "id": "{2FADB4B7-FDAB-3C64-3E2C-068A4809849A}",
+    "name": "SSE Client",
+    "type": 1,
+    "vendor": "Symcon GmbH",
+    "aliases": [
+        "SSE Client",
+        "Server-Sent Events Client"
+    ],
+    "url": "https://www.symcon.de/service/dokumentation/modulreferenz/io/serversenteventclient/",
+    "parentRequirements": [],
+    "childRequirements": [
+        "{5A709184-B602-D394-227F-207611A33BDF}"
+    ],
+    "implemented": [
+        "{79827379-F36E-4ADA-8A95-5F8D1DC92FA9}"
+    ],
+    "prefix": "SSEC"
+}
