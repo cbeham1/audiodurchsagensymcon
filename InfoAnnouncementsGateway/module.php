@@ -229,6 +229,8 @@ class InfoAnnouncementsGateway extends IPSModule
         $devices = $this->ActiveDevices((int) ($a['group'] ?? 0));
         $audioScript = $this->ReadPropertyInteger('AudioScript');
         $bell = !empty($a['bell']) ? $this->BellURL() : '';
+        // music after the speech (birthday song, jingle …): Samba path or http URL
+        $sounds = array_values(array_filter(array_map(fn ($s) => trim((string) $s), (array) ($a['sounds'] ?? [])), fn ($s) => $this->IsURL($s)));
         if ($devices === [] && $audioScript <= 0) {
             return 'no devices';
         }
@@ -273,10 +275,11 @@ class InfoAnnouncementsGateway extends IPSModule
                 }
             }
             if ($audioScript > 0 && IPS_ScriptExists($audioScript)) {
-                IPS_RunScriptEx($audioScript, ['TITLE' => $name, 'TEXT' => $speech, 'MP3' => $mp3, 'BELL' => $bell, 'INSTANCE' => (string) $this->InstanceID]);
+                IPS_RunScriptEx($audioScript, ['TITLE' => $name, 'TEXT' => $speech, 'MP3' => $mp3, 'BELL' => $bell, 'SOUNDS' => implode(',', $sounds),
+                    'INSTANCE'                         => (string) $this->InstanceID]);
             }
             $sonos = array_values(array_filter($devices, fn ($d) => $d['type'] === 'sonos'));
-            $files = array_values(array_filter([$bell, $mp3], fn ($f) => $f !== ''));
+            $files = array_values(array_filter(array_merge([$bell, $mp3], $sounds), fn ($f) => $f !== ''));
             if ($sonos !== [] && $files !== []) {
                 $others = [];
                 foreach (array_slice($sonos, 1) as $device) {

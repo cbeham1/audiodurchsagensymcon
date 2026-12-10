@@ -51,6 +51,13 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterPropertyString('Vacations', '[]');
         $this->RegisterPropertyInteger('CalendarInstance', 0);
         $this->RegisterPropertyBoolean('CalendarHolidays', false);
+        $this->RegisterPropertyString('SpecialDays', '[]');
+        $this->RegisterPropertyString('Birthdays', '[]');
+        $this->RegisterPropertyString('Countdowns', '[]');
+        $this->RegisterPropertyString('RandomTexts', '[]');
+        $this->RegisterPropertyString('RandomIntro', '');
+        $this->RegisterPropertyInteger('NoticeLine', 1);
+        $this->RegisterAttributeString('RandomState', '{}');
 
         $this->RegisterAttributeInteger('Fired', 0);
         $this->RegisterTimer('Schedule', 0, 'INFOA_Schedule($_IPS[\'TARGET\']);');
@@ -129,8 +136,7 @@ class InfoAnnouncement extends IPSModule
                 $this->UpdateFormField('Blocks', 'values', json_encode($this->SourceRows()));
                 break;
             case 'Preview':
-                $result = $this->Compose();
-                $this->UpdateFormField('PreviewText', 'caption', $result['message'] === '' ? $this->Translate('(empty)') : $result['message']);
+                $this->UpdateFormField('PreviewText', 'caption', $this->PreviewCaption());
                 $this->UpdateFormField('PreviewText', 'visible', true);
                 break;
             default:
@@ -174,16 +180,34 @@ class InfoAnnouncement extends IPSModule
         $payload = ['name' => IPS_GetName($this->InstanceID), 'speech' => $result['speech'], 'parts' => $result['parts'], 'message' => $result['message'],
             'severity'     => $result['severity'], 'reasons' => $result['reasons'], 'bell' => $this->ReadPropertyBoolean('Bell'),
             'group'        => $this->ReadPropertyInteger('Group'), 'sender' => $this->InstanceID,
-            'messageList'  => $this->ReadPropertyInteger('MessageList'), 'messageWhen' => $this->ReadPropertyInteger('MessageWhen')];
+            'messageList'  => $this->ReadPropertyInteger('MessageList'), 'messageWhen' => $this->ReadPropertyInteger('MessageWhen'),
+            'sounds'       => $result['sounds']];
         $answer = (string) $this->SendDataToParent(json_encode(['DataID' => self::DATA_TO_PARENT, 'Action' => 'Deliver', 'Payload' => $payload]));
         $this->SendDebug('Run', $answer . ' | ' . $result['message'], 0);
         return $answer;
     }
 
-    /** Text of the announcement without playing it (for tests). */
+    /** Text of the announcement without playing it (for tests): what is spoken and what is only in the message. */
     public function Preview(): string
     {
-        return $this->Compose()['message'];
+        return $this->PreviewCaption();
+    }
+
+    private function PreviewCaption(): string
+    {
+        $result = $this->Compose();
+        if ($result['speech'] === '' && $result['sounds'] === []) {
+            return $this->Translate('(empty)');
+        }
+        $caption = $this->Translate('Spoken') . ': ' . $result['speech'];
+        if ($result['sounds'] !== []) {
+            $caption .= "\n" . $this->Translate('Then played') . ': ' . implode(', ', array_map('basename', $result['sounds']));
+        }
+        $extra = trim(mb_substr($result['message'], mb_strlen($result['speech'])));
+        if ($extra !== '') {
+            $caption .= "\n" . $this->Translate('Only in the message') . ': ' . $extra;
+        }
+        return $caption;
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -213,6 +237,10 @@ class InfoAnnouncement extends IPSModule
         if ($intro !== '') {
             $texts[] = $intro;
         }
+        $days = $this->DayItems(time());
+        foreach ($days['texts'] as $text) {
+            $texts[] = $this->Clean($text);
+        }
         foreach ($blocks as $block) {
             foreach ($this->BlockItems($block, $context) as $item) {
                 $text = $this->Clean((string) ($item['text'] ?? ''));
@@ -232,12 +260,176 @@ class InfoAnnouncement extends IPSModule
         if ($outro !== '') {
             $texts[] = $outro;
         }
+        // Text of a special day instead of the random text, otherwise the random text of today (e.g. a poem)
+        $closing = $days['closing'] !== '' ? $days['closing'] : $this->RandomText();
+        if ($closing !== '') {
+            $texts[] = $this->Clean($closing);
+        }
         $reasons = array_values(array_unique($reasons));
         $message = implode(' ', $texts);
-        if ($reasons !== []) {
+        $line = $this->ReadPropertyInteger('NoticeLine');
+        if ($reasons !== [] && ($line === 0 || ($line === 1 && count($reasons) > 1))) {
             $message .= "\n" . $this->Translate('Notice') . ': ' . implode(', ', $reasons);
         }
-        return ['speech' => implode(' ', $texts), 'parts' => $texts, 'message' => $message, 'severity' => $severity, 'reasons' => $reasons];
+        return ['speech' => implode(' ', $texts), 'parts' => $texts, 'message' => $message, 'severity' => $severity, 'reasons' => $reasons,
+            'sounds'     => $days['sounds']];
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Special days, birthdays and anniversaries, countdowns, random texts
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Texts of today from the lists special days, birthdays/anniversaries and countdowns.
+     * Returns texts (after the intro), closing (text of a special day that replaces the random text) and sounds (played after the speech).
+     */
+    private function DayItems(int $time): array
+    {
+        $today = strtotime('today', $time);
+        $texts = [];
+        $sounds = [];
+        $closing = '';
+        foreach ($this->ListRows('SpecialDays') as $row) {
+            $date = $this->RuleDate((string) ($row['Date'] ?? ''), (int) date('Y', $today));
+            if ($date !== $today) {
+                continue;
+            }
+            $text = $this->Fill((string) ($row['Text'] ?? ''));
+            if (!empty($row['ReplaceRandom'])) {
+                $closing = $text;
+            } elseif (trim($text) !== '') {
+                $texts[] = $text;
+            }
+            if (trim((string) ($row['Sound'] ?? '')) !== '') {
+                $sounds[] = trim((string) $row['Sound']);
+            }
+        }
+        foreach ($this->ListRows('Birthdays') as $row) {
+            if (!preg_match('/^\s*(\d{1,2})\.(\d{1,2})\.?(\d{4})?\s*$/', (string) ($row['Date'] ?? ''), $m)) {
+                continue;
+            }
+            $next = mktime(0, 0, 0, (int) $m[2], (int) $m[1], (int) date('Y', $today));
+            if ($next < $today) {
+                $next = mktime(0, 0, 0, (int) $m[2], (int) $m[1], (int) date('Y', $today) + 1);
+            }
+            $days = (int) round(($next - $today) / 86400);
+            $countdown = max(0, (int) ($row['CountdownDays'] ?? 0));
+            if ($days > $countdown) {
+                continue;
+            }
+            $type = (int) ($row['Type'] ?? 0);
+            $age = isset($m[3]) && $m[3] !== '' ? (int) date('Y', $next) - (int) $m[3] : 0;
+            $own = trim((string) ($row['Text'] ?? ''));
+            if ($days === 0) {
+                $text = $own !== '' ? $own : $this->Translate([
+                    0 => $age > 0 ? 'Happy birthday, {name}! Today you turn {age}.' : 'Happy birthday, {name}!',
+                    1 => $age > 0 ? 'Today is the {age}th wedding anniversary of {name}.' : 'Today is the wedding anniversary of {name}.',
+                    2 => $age > 0 ? 'Today is the {age}th anniversary: {name}.' : 'Today is the anniversary: {name}.'][$type] ?? 'Happy birthday, {name}!');
+                if (trim((string) ($row['Sound'] ?? '')) !== '') {
+                    $sounds[] = trim((string) $row['Sound']);
+                }
+            } else {
+                $sentences = $days === 1
+                    ? [0 => 'Tomorrow is the birthday of {name}.', 1 => 'Tomorrow is the wedding anniversary of {name}.', 2 => 'Tomorrow is the anniversary: {name}.']
+                    : [0 => 'Only {days} days until the birthday of {name}.', 1 => 'Only {days} days until the wedding anniversary of {name}.', 2 => 'Only {days} days until the anniversary: {name}.'];
+                $text = $this->Translate($sentences[$type] ?? $sentences[0]);
+            }
+            $texts[] = $this->Fill(str_replace(['{name}', '{age}', '{days}'], [trim((string) ($row['Name'] ?? '')), (string) $age, (string) $days], $text));
+        }
+        foreach ($this->ListRows('Countdowns') as $row) {
+            $year = (int) date('Y', $today);
+            $date = $this->RuleDate((string) ($row['Date'] ?? ''), $year);
+            if ($date !== null && $date < $today) {
+                $date = $this->RuleDate((string) ($row['Date'] ?? ''), $year + 1);
+            }
+            if ($date === null) {
+                continue;
+            }
+            $days = (int) round(($date - $today) / 86400);
+            if ($days > max(0, (int) ($row['FromDays'] ?? 0))) {
+                continue;
+            }
+            $name = trim((string) ($row['Name'] ?? ''));
+            if ($days === 0) {
+                $text = trim((string) ($row['DayText'] ?? ''));
+                if (trim((string) ($row['Sound'] ?? '')) !== '') {
+                    $sounds[] = trim((string) $row['Sound']);
+                }
+            } else {
+                $text = trim((string) ($row['Text'] ?? ''));
+                if ($text === '' || ($days === 1 && trim((string) ($row['TomorrowText'] ?? '')) !== '')) {
+                    $text = $days === 1 && trim((string) ($row['TomorrowText'] ?? '')) !== '' ? (string) $row['TomorrowText'] : $this->Translate($days === 1 ? 'Tomorrow is {name}.' : 'Only {days} days until {name}.');
+                }
+            }
+            if ($text !== '') {
+                $texts[] = $this->Fill(str_replace(['{name}', '{days}'], [$name, (string) $days], $text));
+            }
+        }
+        return ['texts' => $texts, 'closing' => $closing, 'sounds' => array_values(array_unique($sounds))];
+    }
+
+    /** Random text of today (e.g. a poem) from the list: one per day, none repeated before all were used. */
+    private function RandomText(): string
+    {
+        $texts = array_values(array_filter(array_map(fn ($r) => trim((string) ($r['Text'] ?? '')), $this->ListRows('RandomTexts')), fn ($t) => $t !== ''));
+        if ($texts === []) {
+            return '';
+        }
+        $state = json_decode($this->ReadAttributeString('RandomState'), true) ?: [];
+        $hashes = array_map('md5', $texts);
+        if (($state['date'] ?? '') === date('Y-m-d') && in_array($state['hash'] ?? '', $hashes, true)) {
+            $text = $texts[array_search($state['hash'], $hashes, true)];
+        } else {
+            $used = array_values(array_intersect((array) ($state['used'] ?? []), $hashes));
+            $free = array_values(array_diff($hashes, $used));
+            if ($free === []) {
+                $used = [];
+                $free = $hashes;
+            }
+            $hash = $free[random_int(0, count($free) - 1)];
+            $used[] = $hash;
+            $this->WriteAttributeString('RandomState', json_encode(['date' => date('Y-m-d'), 'hash' => $hash, 'used' => $used]));
+            $text = $texts[array_search($hash, $hashes, true)];
+        }
+        $intro = trim($this->ReadPropertyString('RandomIntro'));
+        return $this->Fill(($intro !== '' ? $intro . ' ' : '') . $text);
+    }
+
+    /** Active rows of a list property. */
+    private function ListRows(string $property): array
+    {
+        return array_values(array_filter(json_decode($this->ReadPropertyString($property), true) ?: [], fn ($r) => is_array($r) && !empty($r['Active'])));
+    }
+
+    /**
+     * Date (0:00) of a rule in a year: "DD.MM", "Easter", "Easter+1"/"Ostern-2", "Whitsun"/"Pfingsten", "1. Advent" … "4. Advent",
+     * "Mother's Day"/"Muttertag" (2nd Sunday in May), "Father's Day"/"Vatertag" (Germany: Ascension Day, otherwise 2nd Sunday in June). null = invalid.
+     */
+    private function RuleDate(string $rule, int $year): ?int
+    {
+        $rule = mb_strtolower(trim($rule));
+        if (preg_match('/^(\d{1,2})\.(\d{1,2})\.?$/', $rule, $m)) {
+            return checkdate((int) $m[2], (int) $m[1], $year) ? mktime(0, 0, 0, (int) $m[2], (int) $m[1], $year) : null;
+        }
+        $easter = $this->EasterSunday($year);
+        if (preg_match('/^(ostern|easter)\s*([+-]\s*\d+)?$/u', $rule, $m)) {
+            return strtotime(((int) str_replace(' ', '', $m[2] ?? '0')) . ' day', $easter);
+        }
+        if (preg_match('/^(pfingsten|pfingstsonntag|whitsun|pentecost)$/u', $rule)) {
+            return strtotime('+49 day', $easter);
+        }
+        if (preg_match('/^([1-4])\.?\s*advent$/u', $rule, $m)) {
+            $christmasEve = mktime(0, 0, 0, 12, 24, $year);
+            $fourth = strtotime('-' . ((int) date('w', $christmasEve)) . ' day', $christmasEve);
+            return strtotime('-' . ((4 - (int) $m[1]) * 7) . ' day', $fourth);
+        }
+        if (preg_match('/^(muttertag|mother\'?s ?day)$/u', $rule)) {
+            return strtotime('second sunday of may ' . $year);
+        }
+        if (preg_match('/^(vatertag|father\'?s ?day)$/u', $rule)) {
+            return $this->ReadPropertyInteger('HolidayCountry') === 2 ? strtotime('+39 day', $easter) : strtotime('second sunday of june ' . $year);
+        }
+        return null;
     }
 
     /** One blank between words, sentence ends with a full stop. */

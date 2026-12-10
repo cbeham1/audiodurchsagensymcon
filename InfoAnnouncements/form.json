@@ -377,6 +377,278 @@
             ]
         },
         {
+            "type": "ExpansionPanel",
+            "caption": "Special days",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Date: DD.MM or a rule – Easter, Easter+1, Easter-2, Whitsun, 1. Advent … 4. Advent, Mother's Day, Father's Day. Sound: music after the speech (Samba path //server/share/file.mp3 or http), e.g. birthday song."
+                },
+                {
+                    "type": "List",
+                    "name": "SpecialDays",
+                    "caption": "Special days (text on that day; \"instead of random text\" replaces e.g. the poem)",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Date / rule",
+                            "name": "Date",
+                            "width": "130px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Text",
+                            "name": "Text",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Instead of random text",
+                            "name": "ReplaceRandom",
+                            "width": "150px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Sound",
+                            "name": "Sound",
+                            "width": "250px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "Birthdays",
+                    "caption": "Birthdays and anniversaries (date DD.MM or DD.MM.YYYY for the age; countdown = days before that are announced)",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "160px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Date",
+                            "name": "Date",
+                            "width": "110px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Type",
+                            "name": "Type",
+                            "width": "150px",
+                            "add": 0,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "Birthday",
+                                        "value": 0
+                                    },
+                                    {
+                                        "caption": "Wedding anniversary",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Other anniversary",
+                                        "value": 2
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "caption": "Countdown (days)",
+                            "name": "CountdownDays",
+                            "width": "120px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 60
+                            }
+                        },
+                        {
+                            "caption": "Own text on the day ({name}, {age})",
+                            "name": "Text",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Sound",
+                            "name": "Sound",
+                            "width": "220px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "Countdowns",
+                    "caption": "Countdowns (e.g. Christmas: date 24.12, from 24 days before, text \"Children, only {days} days until Christmas.\")",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "130px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Date / rule",
+                            "name": "Date",
+                            "width": "110px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "From (days before)",
+                            "name": "FromDays",
+                            "width": "130px",
+                            "add": 24,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 1,
+                                "maximum": 366
+                            }
+                        },
+                        {
+                            "caption": "Text ({name}, {days})",
+                            "name": "Text",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Text the day before",
+                            "name": "TomorrowText",
+                            "width": "220px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Text on the day",
+                            "name": "DayText",
+                            "width": "220px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Sound on the day",
+                            "name": "Sound",
+                            "width": "200px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "RandomIntro",
+                    "caption": "Before the random text (e.g. \"Here is today's poem:\")",
+                    "width": "600px"
+                },
+                {
+                    "type": "List",
+                    "name": "RandomTexts",
+                    "caption": "Random texts at the end (e.g. poems) – one per day, none repeated before all were used",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Text",
+                            "name": "Text",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "type": "RowLayout",
             "items": [
                 {
@@ -404,6 +676,25 @@
                     "caption": "Own message list (empty = list of the gateway)",
                     "validModules": [
                         "{FC797F57-A6D7-4515-A937-4C2678FB9B57}"
+                    ]
+                },
+                {
+                    "type": "Select",
+                    "name": "NoticeLine",
+                    "caption": "Line \"Notice: …\" in the message",
+                    "options": [
+                        {
+                            "caption": "always",
+                            "value": 0
+                        },
+                        {
+                            "caption": "only with several notices",
+                            "value": 1
+                        },
+                        {
+                            "caption": "never",
+                            "value": 2
+                        }
                     ]
                 }
             ]
