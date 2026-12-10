@@ -287,6 +287,43 @@
             "items": [
                 {
                     "type": "SelectInstance",
+                    "name": "MessageList",
+                    "caption": "Message entry in message list (Meldungszentrale)",
+                    "validModules": [
+                        "{FC797F57-A6D7-4515-A937-4C2678FB9B57}"
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "MessageCategoryInfo",
+                            "caption": "Category info",
+                            "minimum": -1
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "MessageCategoryNotice",
+                            "caption": "Category notice",
+                            "minimum": -1
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "MessageCategoryAlert",
+                            "caption": "Category alert",
+                            "minimum": -1
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "MessageHours",
+                            "caption": "Display duration (hours, 0 = until confirmed)",
+                            "minimum": 0
+                        }
+                    ]
+                },
+                {
+                    "type": "SelectInstance",
                     "name": "NotifyVisualization",
                     "caption": "Push to tile visualization",
                     "validModules": [

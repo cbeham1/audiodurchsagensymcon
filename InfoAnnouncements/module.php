@@ -43,6 +43,8 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterPropertyString('Outro', '');
         $this->RegisterPropertyString('Blocks', '[]');
         $this->RegisterPropertyInteger('WorkdayVariable', 0);
+        $this->RegisterPropertyInteger('MessageList', 0);
+        $this->RegisterPropertyInteger('MessageWhen', 0);
 
         $this->RegisterAttributeInteger('Fired', 0);
         $this->RegisterTimer('Schedule', 0, 'INFOA_Schedule($_IPS[\'TARGET\']);');
@@ -71,7 +73,7 @@ class InfoAnnouncement extends IPSModule
         foreach ($this->GetReferenceList() as $reference) {
             $this->UnregisterReference($reference);
         }
-        $ids = [$this->ReadPropertyInteger('WorkdayVariable')];
+        $ids = [$this->ReadPropertyInteger('WorkdayVariable'), $this->ReadPropertyInteger('MessageList')];
         foreach ($this->BlockRows() as $row) {
             $ids[] = (int) ($row['ObjectID'] ?? 0);
         }
@@ -162,7 +164,8 @@ class InfoAnnouncement extends IPSModule
         }
         $payload = ['name' => IPS_GetName($this->InstanceID), 'speech' => $result['speech'], 'parts' => $result['parts'], 'message' => $result['message'],
             'severity'     => $result['severity'], 'reasons' => $result['reasons'], 'bell' => $this->ReadPropertyBoolean('Bell'),
-            'group'        => $this->ReadPropertyInteger('Group')];
+            'group'        => $this->ReadPropertyInteger('Group'), 'sender' => $this->InstanceID,
+            'messageList'  => $this->ReadPropertyInteger('MessageList'), 'messageWhen' => $this->ReadPropertyInteger('MessageWhen')];
         $answer = (string) $this->SendDataToParent(json_encode(['DataID' => self::DATA_TO_PARENT, 'Action' => 'Deliver', 'Payload' => $payload]));
         $this->SendDebug('Run', $answer . ' | ' . $result['message'], 0);
         return $answer;

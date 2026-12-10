@@ -287,6 +287,38 @@
             "type": "SelectVariable",
             "name": "WorkdayVariable",
             "caption": "Workday variable (true = workday, for \"Workdays\" / \"Days off\"; empty = Monday to Friday)"
+        },
+        {
+            "type": "RowLayout",
+            "items": [
+                {
+                    "type": "Select",
+                    "name": "MessageWhen",
+                    "caption": "Message entry",
+                    "options": [
+                        {
+                            "caption": "always",
+                            "value": 0
+                        },
+                        {
+                            "caption": "only notices and alerts",
+                            "value": 1
+                        },
+                        {
+                            "caption": "never",
+                            "value": 2
+                        }
+                    ]
+                },
+                {
+                    "type": "SelectInstance",
+                    "name": "MessageList",
+                    "caption": "Own message list (empty = list of the gateway)",
+                    "validModules": [
+                        "{FC797F57-A6D7-4515-A937-4C2678FB9B57}"
+                    ]
+                }
+            ]
         }
     ],
     "actions": [

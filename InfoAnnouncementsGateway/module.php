@@ -43,6 +43,11 @@ class InfoAnnouncementsGateway extends IPSModule
         $this->RegisterPropertyInteger('NotifyVisualization', 0);
         $this->RegisterPropertyBoolean('NotifyOnlyAlerts', false);
         $this->RegisterPropertyInteger('MessageScript', 0);
+        $this->RegisterPropertyInteger('MessageList', 0);
+        $this->RegisterPropertyInteger('MessageCategoryInfo', -1);
+        $this->RegisterPropertyInteger('MessageCategoryNotice', 2);
+        $this->RegisterPropertyInteger('MessageCategoryAlert', 1);
+        $this->RegisterPropertyInteger('MessageHours', 24);
         $this->RegisterPropertyInteger('AudioScript', 0);
 
         $this->RegisterAttributeString('HookToken', '');
@@ -200,6 +205,7 @@ class InfoAnnouncementsGateway extends IPSModule
             && (!$this->ReadPropertyBoolean('NotifyOnlyAlerts') || $severity === 2)) {
             @VISU_PostNotification($visualization, $name, $message, $severity === 2 ? 'Warning' : 'Information', $this->InstanceID);
         }
+        $this->MessageEntry($a, $name, $message, $severity);
         $script = $this->ReadPropertyInteger('MessageScript');
         if ($script > 0 && IPS_ScriptExists($script) && $message !== '') {
             IPS_RunScriptEx($script, ['TITLE' => $name, 'TEXT' => $message, 'SPOKEN' => $speech, 'SEVERITY' => (string) $severity,
@@ -281,6 +287,27 @@ class InfoAnnouncementsGateway extends IPSModule
             IPS_SemaphoreLeave('INFOG_' . $this->InstanceID);
         }
         return 'played';
+    }
+
+    /**
+     * Entry in a message list of the module "Meldungszentrale" (MZ_AddMessage): list of the announcement or of the gateway,
+     * category by severity, display duration in hours. $a['messageWhen']: 0 always, 1 only notices and alerts, 2 never.
+     */
+    private function MessageEntry(array $a, string $name, string $message, int $severity): void
+    {
+        $when = (int) ($a['messageWhen'] ?? 0);
+        $list = (int) ($a['messageList'] ?? 0) > 0 ? (int) $a['messageList'] : $this->ReadPropertyInteger('MessageList');
+        if ($message === '' || $when === 2 || ($when === 1 && $severity === 0) || $list <= 0 || !IPS_InstanceExists($list) || !function_exists('MZ_AddMessage')) {
+            return;
+        }
+        $category = [$this->ReadPropertyInteger('MessageCategoryInfo'), $this->ReadPropertyInteger('MessageCategoryNotice'),
+            $this->ReadPropertyInteger('MessageCategoryAlert')][max(0, min(2, $severity))];
+        $hours = $this->ReadPropertyInteger('MessageHours');
+        try {
+            MZ_AddMessage($list, $name, str_replace("\n", ' – ', $message), $category, $hours > 0 ? time() + $hours * 3600 : 0, true, (int) ($a['sender'] ?? $this->InstanceID));
+        } catch (Throwable $e) {
+            $this->LogMessage(sprintf($this->Translate('Message entry in #%d failed: %s'), $list, $e->getMessage()), KL_WARNING);
+        }
     }
 
     /** Reason why no audio is played ('' = audio allowed): switched off, condition variable false, quiet time. */
@@ -532,7 +559,7 @@ class InfoAnnouncementsGateway extends IPSModule
     private function ReferencedObjects(): array
     {
         $ids = [];
-        foreach (['PollyInstance', 'TTSScript', 'BellMedia', 'NotifyVisualization', 'MessageScript', 'AudioScript'] as $property) {
+        foreach (['PollyInstance', 'TTSScript', 'BellMedia', 'NotifyVisualization', 'MessageScript', 'AudioScript', 'MessageList'] as $property) {
             $ids[] = $this->ReadPropertyInteger($property);
         }
         foreach (json_decode($this->ReadPropertyString('Devices'), true) ?: [] as $row) {
