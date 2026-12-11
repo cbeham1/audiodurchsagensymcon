@@ -575,6 +575,119 @@
         },
         {
             "type": "ExpansionPanel",
+            "caption": "Children's poem and wisdom of the day",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Children's poem and wisdom of the day at the end – random, no repetition before all were used."
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "CheckBox",
+                            "name": "RandomEnabled",
+                            "caption": "Include a children's poem"
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "RandomBuiltin",
+                            "caption": "Also use the children's poems shipped with the module"
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "RandomPerDay",
+                            "caption": "Same text all day (otherwise a new one at every announcement)"
+                        }
+                    ]
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "RandomIntro",
+                    "caption": "Before the poem (e.g. \"Here is today's poem:\")",
+                    "width": "600px"
+                },
+                {
+                    "type": "List",
+                    "name": "RandomTexts",
+                    "caption": "Own children's poems",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Text",
+                            "name": "Text",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "CheckBox",
+                            "name": "WisdomEnabled",
+                            "caption": "Include a wisdom of the day (short motivational saying)"
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "WisdomBuiltin",
+                            "caption": "Use the sayings shipped with the module"
+                        },
+                        {
+                            "type": "ValidationTextBox",
+                            "name": "WisdomIntro",
+                            "caption": "Before the saying",
+                            "width": "300px"
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "WisdomTexts",
+                    "caption": "Own sayings (empty = only the sayings shipped with the module)",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Text",
+                            "name": "Text",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Content",
             "expanded": true,
             "items": [
@@ -1103,113 +1216,6 @@
                             "caption": "Sound on the day",
                             "name": "Sound",
                             "width": "200px",
-                            "add": "",
-                            "edit": {
-                                "type": "ValidationTextBox"
-                            }
-                        }
-                    ]
-                },
-                {
-                    "type": "Label",
-                    "caption": "Children's poem and wisdom of the day at the end – random, no repetition before all were used."
-                },
-                {
-                    "type": "RowLayout",
-                    "items": [
-                        {
-                            "type": "CheckBox",
-                            "name": "RandomEnabled",
-                            "caption": "Include a children's poem"
-                        },
-                        {
-                            "type": "CheckBox",
-                            "name": "RandomBuiltin",
-                            "caption": "Also use the children's poems shipped with the module"
-                        },
-                        {
-                            "type": "CheckBox",
-                            "name": "RandomPerDay",
-                            "caption": "Same text all day (otherwise a new one at every announcement)"
-                        }
-                    ]
-                },
-                {
-                    "type": "ValidationTextBox",
-                    "name": "RandomIntro",
-                    "caption": "Before the poem (e.g. \"Here is today's poem:\")",
-                    "width": "600px"
-                },
-                {
-                    "type": "List",
-                    "name": "RandomTexts",
-                    "caption": "Own children's poems",
-                    "rowCount": 5,
-                    "add": true,
-                    "delete": true,
-                    "columns": [
-                        {
-                            "caption": "Active",
-                            "name": "Active",
-                            "width": "70px",
-                            "add": true,
-                            "edit": {
-                                "type": "CheckBox"
-                            }
-                        },
-                        {
-                            "caption": "Text",
-                            "name": "Text",
-                            "width": "auto",
-                            "add": "",
-                            "edit": {
-                                "type": "ValidationTextBox"
-                            }
-                        }
-                    ]
-                },
-                {
-                    "type": "RowLayout",
-                    "items": [
-                        {
-                            "type": "CheckBox",
-                            "name": "WisdomEnabled",
-                            "caption": "Include a wisdom of the day (short motivational saying)"
-                        },
-                        {
-                            "type": "CheckBox",
-                            "name": "WisdomBuiltin",
-                            "caption": "Use the sayings shipped with the module"
-                        },
-                        {
-                            "type": "ValidationTextBox",
-                            "name": "WisdomIntro",
-                            "caption": "Before the saying",
-                            "width": "300px"
-                        }
-                    ]
-                },
-                {
-                    "type": "List",
-                    "name": "WisdomTexts",
-                    "caption": "Own sayings (empty = only the sayings shipped with the module)",
-                    "rowCount": 4,
-                    "add": true,
-                    "delete": true,
-                    "columns": [
-                        {
-                            "caption": "Active",
-                            "name": "Active",
-                            "width": "70px",
-                            "add": true,
-                            "edit": {
-                                "type": "CheckBox"
-                            }
-                        },
-                        {
-                            "caption": "Text",
-                            "name": "Text",
-                            "width": "auto",
                             "add": "",
                             "edit": {
                                 "type": "ValidationTextBox"
