@@ -219,6 +219,12 @@
                             "name": "BaseGridLimit",
                             "caption": "Alert above (kWh)",
                             "digits": 1
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "BaseGridDetail",
+                            "caption": "Addition to the reason (e.g. main consumers, text of today)",
+                            "width": "400px"
                         }
                     ]
                 },

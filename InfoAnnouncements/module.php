@@ -68,6 +68,7 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterPropertyFloat('BaseHotAbove', 35);
         $this->RegisterPropertyInteger('BaseGrid', 0);
         $this->RegisterPropertyFloat('BaseGridLimit', 0);
+        $this->RegisterPropertyInteger('BaseGridDetail', 0);
         $this->RegisterPropertyInteger('BaseFeedIn', 0);
         $this->RegisterPropertyInteger('BasePV', 0);
         $this->RegisterPropertyInteger('BaseWater', 0);
@@ -406,7 +407,7 @@ class InfoAnnouncement extends IPSModule
             $limit = $this->ReadPropertyFloat('BaseGridLimit');
             $items[] = $kwh > 0
                 ? ['text'    => sprintf($this->Translate('Electricity from the grid yesterday %s kilowatt hours.'), $num($kwh)), 'severity' => $limit > 0 && $kwh > $limit ? 2 : 0,
-                    'reason' => sprintf($this->Translate('Grid supply %s kWh'), $num($kwh))]
+                    'reason' => sprintf($this->Translate('Grid supply %s kWh'), $num($kwh)) . $this->GridDetail()]
                 : ['text' => $this->Translate('No electricity from the grid yesterday.'), 'severity' => 0];
         }
         if ($id = $var('BaseFeedIn')) {
@@ -645,11 +646,22 @@ class InfoAnnouncement extends IPSModule
         return is_array($values) ? $values : [];
     }
 
+    /** Addition to the reason of a high grid supply, e.g. the main consumers from an analysis variable (only if updated today). */
+    private function GridDetail(): string
+    {
+        $id = $this->ReadPropertyInteger('BaseGridDetail');
+        if ($id <= 0 || !IPS_VariableExists($id) || IPS_GetVariable($id)['VariableUpdated'] < strtotime('today')) {
+            return '';
+        }
+        $text = trim((string) GetValueFormatted($id));
+        return $text === '' ? '' : ' (' . $text . ')';
+    }
+
     /** Variables of the basic blocks (not asked again as automatic source). */
     private function BaseVariables(): array
     {
         $ids = [];
-        foreach (['BaseTemperature', 'BaseCondition', 'BaseTempMin', 'BaseTempMax', 'BaseGrid', 'BaseFeedIn', 'BasePV', 'BaseWater', 'BasePresence'] as $property) {
+        foreach (['BaseTemperature', 'BaseCondition', 'BaseTempMin', 'BaseTempMax', 'BaseGrid', 'BaseGridDetail', 'BaseFeedIn', 'BasePV', 'BaseWater', 'BasePresence'] as $property) {
             $ids[] = $this->ReadPropertyInteger($property);
         }
         foreach (json_decode($this->ReadPropertyString('BaseCars'), true) ?: [] as $car) {

@@ -72,6 +72,15 @@
                             }
                         },
                         {
+                            "caption": "or volume from variable",
+                            "name": "VolumeVariable",
+                            "width": "180px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
                             "caption": "Group 1",
                             "name": "G1",
                             "width": "75px",

@@ -73,6 +73,7 @@
             "Write message entry": "Meldungseintrag schreiben",
             "condition %s": "Bedingung %s",
             "or URL of the bell (Samba share //server/share/file.mp3 or http)": "oder URL der Glocken (Samba-Freigabe //server/freigabe/datei.mp3 oder http)",
+            "or volume from variable": "oder Lautstärke aus Variable",
             "quiet time": "Ruhezeit",
             "switched off": "ausgeschaltet",
             "to": "bis"
