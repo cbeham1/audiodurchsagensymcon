@@ -58,6 +58,13 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterPropertyString('Countdowns', '[]');
         $this->RegisterPropertyString('RandomTexts', '[]');
         $this->RegisterPropertyString('RandomIntro', '');
+        $this->RegisterPropertyBoolean('RandomEnabled', true);
+        $this->RegisterPropertyBoolean('RandomBuiltin', false);
+        $this->RegisterPropertyBoolean('RandomPerDay', true);
+        $this->RegisterPropertyBoolean('WisdomEnabled', false);
+        $this->RegisterPropertyBoolean('WisdomBuiltin', true);
+        $this->RegisterPropertyString('WisdomIntro', $this->Translate('The wisdom of the day:'));
+        $this->RegisterPropertyString('WisdomTexts', '[]');
         $this->RegisterPropertyInteger('NoticeLine', 1);
         // basic blocks: weather, electricity, PV, water, e-cars (variables of the own installation)
         $this->RegisterPropertyInteger('BaseTemperature', 0);
@@ -348,6 +355,10 @@ class InfoAnnouncement extends IPSModule
             }
         }
         // Text of a special day instead of the random text, otherwise the random text of today (e.g. a poem)
+        $wisdom = $this->WisdomText();
+        if ($wisdom !== '') {
+            $texts[] = $this->Clean($wisdom);
+        }
         $closing = $days['closing'] !== '' ? $days['closing'] : $this->RandomText();
         if ($closing !== '') {
             $texts[] = $this->Clean($closing);
@@ -878,30 +889,73 @@ class InfoAnnouncement extends IPSModule
         return ['texts' => $texts, 'closing' => $closing, 'sounds' => array_values(array_unique($sounds))];
     }
 
-    /** Random text of today (e.g. a poem) from the list: one per day, none repeated before all were used. */
+    /** Children's poem: own list plus (optional) the poems shipped with the module, random without repetition. */
     private function RandomText(): string
     {
-        $texts = array_values(array_filter(array_map(fn ($r) => trim((string) ($r['Text'] ?? '')), $this->ListRows('RandomTexts')), fn ($t) => $t !== ''));
+        if (!$this->ReadPropertyBoolean('RandomEnabled')) {
+            return '';
+        }
+        $texts = array_map(fn ($r) => trim((string) ($r['Text'] ?? '')), $this->ListRows('RandomTexts'));
+        if ($this->ReadPropertyBoolean('RandomBuiltin')) {
+            $texts = array_merge($texts, $this->BuiltinTexts('poems'));
+        }
+        return $this->DailyPick('poem', $texts, trim($this->ReadPropertyString('RandomIntro')));
+    }
+
+    /** Wisdom of the day (short motivational saying): own list or the sayings shipped with the module. */
+    private function WisdomText(): string
+    {
+        if (!$this->ReadPropertyBoolean('WisdomEnabled')) {
+            return '';
+        }
+        $texts = array_map(fn ($r) => trim((string) ($r['Text'] ?? '')), $this->ListRows('WisdomTexts'));
+        if ($texts === [] || $this->ReadPropertyBoolean('WisdomBuiltin')) {
+            $texts = array_merge($texts, $this->BuiltinTexts('wisdom'));
+        }
+        return $this->DailyPick('wisdom', $texts, trim($this->ReadPropertyString('WisdomIntro')));
+    }
+
+    /** Texts shipped with the module in the language of the system (poems_de.json, wisdom_en.json …). */
+    private function BuiltinTexts(string $kind): array
+    {
+        foreach ([$this->Translate('en'), 'en'] as $language) {
+            $file = __DIR__ . '/' . $kind . '_' . preg_replace('/[^a-z]/', '', $language) . '.json';
+            if (is_file($file)) {
+                return array_values(array_filter((array) json_decode((string) file_get_contents($file), true), 'is_string'));
+            }
+        }
+        return [];
+    }
+
+    /**
+     * One text out of the list, random without repetition until all were used. Per day the same text (option RandomPerDay),
+     * otherwise a new one at every announcement.
+     */
+    private function DailyPick(string $key, array $texts, string $intro): string
+    {
+        $texts = array_values(array_unique(array_filter($texts, fn ($t) => $t !== '')));
         if ($texts === []) {
             return '';
         }
-        $state = json_decode($this->ReadAttributeString('RandomState'), true) ?: [];
+        $all = json_decode($this->ReadAttributeString('RandomState'), true) ?: [];
+        $state = isset($all[$key]) && is_array($all[$key]) ? $all[$key] : (isset($all['hash']) && $key === 'poem' ? $all : []);
         $hashes = array_map('md5', $texts);
-        if (($state['date'] ?? '') === date('Y-m-d') && in_array($state['hash'] ?? '', $hashes, true)) {
+        if ($this->ReadPropertyBoolean('RandomPerDay') && ($state['date'] ?? '') === date('Y-m-d') && in_array($state['hash'] ?? '', $hashes, true)) {
             $text = $texts[array_search($state['hash'], $hashes, true)];
         } else {
             $used = array_values(array_intersect((array) ($state['used'] ?? []), $hashes));
             $free = array_values(array_diff($hashes, $used));
             if ($free === []) {
                 $used = [];
-                $free = $hashes;
+                $free = array_values(array_diff($hashes, [(string) ($state['hash'] ?? '')])) ?: $hashes;
             }
             $hash = $free[random_int(0, count($free) - 1)];
             $used[] = $hash;
-            $this->WriteAttributeString('RandomState', json_encode(['date' => date('Y-m-d'), 'hash' => $hash, 'used' => $used]));
+            unset($all['date'], $all['hash'], $all['used']);
+            $all[$key] = ['date' => date('Y-m-d'), 'hash' => $hash, 'used' => $used];
+            $this->WriteAttributeString('RandomState', json_encode($all));
             $text = $texts[array_search($hash, $hashes, true)];
         }
-        $intro = trim($this->ReadPropertyString('RandomIntro'));
         return $this->Fill(($intro !== '' ? $intro . ' ' : '') . $text);
     }
 
@@ -946,6 +1000,7 @@ class InfoAnnouncement extends IPSModule
     private function Clean(string $text): string
     {
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        $text = mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1);
         if ($text !== '' && !preg_match('/[.!?…:]$/u', $text)) {
             $text .= '.';
         }
