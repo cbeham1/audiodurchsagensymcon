@@ -431,7 +431,7 @@
                 {
                     "type": "List",
                     "name": "AirRooms",
-                    "caption": "Rooms",
+                    "caption": "Rooms (own limits per room, 0 = general limit; notice/alert when the value is above the limit)",
                     "rowCount": 5,
                     "add": true,
                     "delete": true,
@@ -466,10 +466,50 @@
                         {
                             "caption": "VOC",
                             "name": "VOCVariable",
-                            "width": "auto",
+                            "width": "250px",
                             "add": 0,
                             "edit": {
                                 "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "CO2 notice from",
+                            "name": "CO2Notice",
+                            "width": "110px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
+                            }
+                        },
+                        {
+                            "caption": "CO2 alert from",
+                            "name": "CO2Alert",
+                            "width": "110px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
+                            }
+                        },
+                        {
+                            "caption": "VOC notice from",
+                            "name": "VOCNotice",
+                            "width": "110px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
+                            }
+                        },
+                        {
+                            "caption": "VOC alert from",
+                            "name": "VOCAlert",
+                            "width": "110px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
                             }
                         }
                     ]

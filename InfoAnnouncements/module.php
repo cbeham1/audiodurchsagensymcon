@@ -402,7 +402,7 @@ class InfoAnnouncement extends IPSModule
 
         // electricity: grid supply (alert above the limit), feed-in
         if ($id = $var('BaseGrid')) {
-            $kwh = $this->YesterdayValue($id);
+            $kwh = round($this->YesterdayValue($id));
             $limit = $this->ReadPropertyFloat('BaseGridLimit');
             $items[] = $kwh > 0
                 ? ['text'    => sprintf($this->Translate('Electricity from the grid yesterday %s kilowatt hours.'), $num($kwh)), 'severity' => $limit > 0 && $kwh > $limit ? 2 : 0,
@@ -410,11 +410,11 @@ class InfoAnnouncement extends IPSModule
                 : ['text' => $this->Translate('No electricity from the grid yesterday.'), 'severity' => 0];
         }
         if ($id = $var('BaseFeedIn')) {
-            $kwh = $this->YesterdayValue($id);
+            $kwh = round($this->YesterdayValue($id));
             $items[] = ['text' => $kwh > 0 ? sprintf($this->Translate('Fed into the grid yesterday %s kilowatt hours.'), $num($kwh)) : $this->Translate('Nothing fed into the grid yesterday.'), 'severity' => 0];
         }
         if ($id = $var('BasePV')) {
-            $kwh = $this->YesterdayValue($id);
+            $kwh = round($this->YesterdayValue($id));
             $items[] = ['text' => $kwh > 0 ? sprintf($this->Translate('The PV system produced %s kilowatt hours yesterday.'), $num($kwh)) : $this->Translate('The PV system produced no electricity yesterday.'), 'severity' => 0];
         }
 
@@ -478,15 +478,17 @@ class InfoAnnouncement extends IPSModule
             }
             $rooms++;
             $name = trim((string) ($room['Name'] ?? ''));
-            foreach ([['CO2Variable', 'AirCO2Notice', 'AirCO2Alert', 'CO2 %d ppm'], ['VOCVariable', 'AirVOCNotice', 'AirVOCAlert', 'VOC %d']] as [$field, $notice, $alert, $format]) {
+            foreach ([['CO2Variable', 'AirCO2Notice', 'AirCO2Alert', 'CO2 %d ppm', 'CO2Notice', 'CO2Alert'], ['VOCVariable', 'AirVOCNotice', 'AirVOCAlert', 'VOC %d', 'VOCNotice', 'VOCAlert']] as [$field, $notice, $alert, $format, $ownNotice, $ownAlert]) {
                 $id = (int) ($room[$field] ?? 0);
                 if ($id <= 0 || !IPS_VariableExists($id) || time() - IPS_GetVariable($id)['VariableUpdated'] > 3 * 3600) {
                     continue;
                 }
                 $value = (float) GetValue($id);
-                if ($value >= $this->ReadPropertyInteger($alert)) {
+                $alertLimit = (int) ($room[$ownAlert] ?? 0) > 0 ? (int) $room[$ownAlert] : $this->ReadPropertyInteger($alert);
+                $noticeLimit = (int) ($room[$ownNotice] ?? 0) > 0 ? (int) $room[$ownNotice] : $this->ReadPropertyInteger($notice);
+                if ($value > $alertLimit) {
                     $level = 2;
-                } elseif ($value >= $this->ReadPropertyInteger($notice)) {
+                } elseif ($value > $noticeLimit) {
                     $level = max($level, 1);
                 } else {
                     continue;
@@ -1018,7 +1020,7 @@ class InfoAnnouncement extends IPSModule
                 $until = ' ' . sprintf($this->Translate('until %s %s'), $day, date('H:i', $expires));
             }
             $severity = in_array((string) ($warning['severity'] ?? ''), ['Moderate', 'Severe', 'Extreme'], true) ? 2 : 1;
-            $items[] = ['text' => sprintf($this->Translate('Official warning of %s%s.'), $event, $until), 'severity' => $severity,
+            $items[] = ['text' => sprintf($this->Translate('Official warning: %s%s.'), $event, $until === '' ? '' : ',' . $until), 'severity' => $severity,
                 'reason'       => sprintf($this->Translate('Warning %s'), $event)];
         }
         return $items;
