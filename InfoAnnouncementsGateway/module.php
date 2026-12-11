@@ -367,7 +367,12 @@ class InfoAnnouncementsGateway extends IPSModule
             if ($type === '') {
                 continue;
             }
-            $devices[] = ['id' => $id, 'type' => $type, 'volume' => max(0, min(100, (int) ($row['Volume'] ?? 20))),
+            $volume = (int) ($row['Volume'] ?? 20);
+            $volumeVariable = (int) ($row['VolumeVariable'] ?? 0);
+            if ($volumeVariable > 0 && IPS_VariableExists($volumeVariable)) {
+                $volume = (int) GetValue($volumeVariable);
+            }
+            $devices[] = ['id' => $id, 'type' => $type, 'volume' => max(0, min(100, $volume)),
                 'power'        => (int) ($row['PowerVariable'] ?? 0), 'delay' => max(0, min(90, (int) ($row['PowerDelay'] ?? 0)))];
         }
         return $devices;
@@ -542,7 +547,7 @@ class InfoAnnouncementsGateway extends IPSModule
         foreach (self::DEVICE_MODULES as $module => [$type, $caption]) {
             foreach (IPS_GetInstanceListByModuleID($module) as $id) {
                 if (!isset($rows[$id]) && $search) {
-                    $rows[$id] = ['Active' => false, 'InstanceID' => $id, 'Volume' => 20, 'G1' => false, 'G2' => false, 'G3' => false,
+                    $rows[$id] = ['Active' => false, 'InstanceID' => $id, 'Volume' => 20, 'VolumeVariable' => 0, 'G1' => false, 'G2' => false, 'G3' => false,
                         'PowerVariable'    => 0, 'PowerDelay' => 0, 'EnableVariable' => 0];
                 }
                 if (isset($rows[$id])) {
@@ -575,7 +580,7 @@ class InfoAnnouncementsGateway extends IPSModule
             $ids[] = $this->ReadPropertyInteger($property);
         }
         foreach (json_decode($this->ReadPropertyString('Devices'), true) ?: [] as $row) {
-            foreach (['InstanceID', 'PowerVariable', 'EnableVariable'] as $field) {
+            foreach (['InstanceID', 'PowerVariable', 'EnableVariable', 'VolumeVariable'] as $field) {
                 $ids[] = (int) ($row[$field] ?? 0);
             }
         }
