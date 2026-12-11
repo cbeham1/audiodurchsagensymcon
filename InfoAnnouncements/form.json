@@ -357,6 +357,173 @@
                             }
                         }
                     ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Ice warning (uses outdoor temperature, lowest temperature today and weather condition from above; official warnings automatically)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "IceEnabled",
+                    "caption": "Rate slippery roads"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "IceHumidity",
+                            "caption": "Outdoor humidity (%)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "IceRain",
+                            "caption": "Rain now (switch or mm)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "IceSnow",
+                            "caption": "Snow now / last hour",
+                            "width": "400px"
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "IceRainToday",
+                            "caption": "Rain today (mm, forecast)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "IceSnowToday",
+                            "caption": "Snow today (forecast)",
+                            "width": "400px"
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "IceTempMinTomorrow",
+                            "caption": "Lowest temperature tomorrow (night warning in the evening)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "IceRainProbTomorrow",
+                            "caption": "Precipitation probability tomorrow",
+                            "width": "400px"
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Air quality indoors (rooms above the limits are named) and fine dust outdoors"
+                },
+                {
+                    "type": "List",
+                    "name": "AirRooms",
+                    "caption": "Rooms",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "70px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Room",
+                            "name": "Name",
+                            "width": "200px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "CO2 (ppm)",
+                            "name": "CO2Variable",
+                            "width": "300px",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "VOC",
+                            "name": "VOCVariable",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "AirCO2Notice",
+                            "caption": "CO2 notice from (ppm)",
+                            "digits": 0
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "AirCO2Alert",
+                            "caption": "CO2 alert from (ppm)",
+                            "digits": 0
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "AirVOCNotice",
+                            "caption": "VOC notice from",
+                            "digits": 0
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "AirVOCAlert",
+                            "caption": "VOC alert from",
+                            "digits": 0
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "AirSayGood",
+                            "caption": "Say when all is good"
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "DustVariable",
+                            "caption": "Fine dust outdoors (value or text)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "DustAlert",
+                            "caption": "Alert above (µg/m³)",
+                            "digits": 1
+                        }
+                    ]
                 }
             ]
         },
@@ -600,6 +767,38 @@
                     "type": "SelectVariable",
                     "name": "WorkdayVariable",
                     "caption": "Workday variable (true = workday, for \"Workdays\" / \"Days off\"; empty = Monday to Friday)"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Delay on days off: on weekends and public holidays (optionally also during school holidays) the announcement comes later"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "DelayOffDays",
+                            "caption": "Delay (minutes, 0 = none)",
+                            "digits": 0
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "DelayMinutesVariable",
+                            "caption": "or minutes from variable",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "DelaySwitch",
+                            "caption": "Only if this switch is on (empty = always)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "DelayVacation",
+                            "caption": "Also during school holidays"
+                        }
+                    ]
                 }
             ]
         },
@@ -752,6 +951,32 @@
                             "edit": {
                                 "type": "ValidationTextBox"
                             }
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Birthdays from the calendar: appointment of the calendar (see Calendar) or text variable containing the keyword, e.g. \"Birthday Emil\" – congratulation (if not already from the list) and song"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "ValidationTextBox",
+                            "name": "BirthdayKeyword",
+                            "caption": "Keyword (empty = off)"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "BirthdayTextVariable",
+                            "caption": "Additional text variable (e.g. appointments today)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "ValidationTextBox",
+                            "name": "BirthdaySound",
+                            "caption": "Song (Samba path or http)",
+                            "width": "400px"
                         }
                     ]
                 },

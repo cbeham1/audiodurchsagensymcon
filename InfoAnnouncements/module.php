@@ -76,6 +76,34 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterPropertyInteger('BasePresence', 0);
         $this->RegisterPropertyFloat('BaseWaterLimitAbsent', 0);
         $this->RegisterPropertyString('BaseCars', '[]');
+        // air quality indoors (rooms with CO2/VOC) and fine dust outdoors
+        $this->RegisterPropertyString('AirRooms', '[]');
+        $this->RegisterPropertyInteger('AirCO2Notice', 1000);
+        $this->RegisterPropertyInteger('AirCO2Alert', 1400);
+        $this->RegisterPropertyInteger('AirVOCNotice', 400);
+        $this->RegisterPropertyInteger('AirVOCAlert', 600);
+        $this->RegisterPropertyBoolean('AirSayGood', true);
+        $this->RegisterPropertyInteger('DustVariable', 0);
+        $this->RegisterPropertyFloat('DustAlert', 25);
+        // ice warning (uses outdoor temperature, lowest temperature today and condition of the basic blocks)
+        $this->RegisterPropertyBoolean('IceEnabled', false);
+        $this->RegisterPropertyInteger('IceHumidity', 0);
+        $this->RegisterPropertyInteger('IceRain', 0);
+        $this->RegisterPropertyInteger('IceSnow', 0);
+        $this->RegisterPropertyInteger('IceRainToday', 0);
+        $this->RegisterPropertyInteger('IceSnowToday', 0);
+        $this->RegisterPropertyInteger('IceTempMinTomorrow', 0);
+        $this->RegisterPropertyInteger('IceRainProbTomorrow', 0);
+        // delay on days off
+        $this->RegisterPropertyInteger('DelayOffDays', 0);
+        $this->RegisterPropertyBoolean('DelayVacation', false);
+        $this->RegisterPropertyInteger('DelaySwitch', 0);
+        $this->RegisterPropertyInteger('DelayMinutesVariable', 0);
+        $this->RegisterAttributeInteger('DelayedUntil', 0);
+        // birthdays from the calendar
+        $this->RegisterPropertyString('BirthdayKeyword', '');
+        $this->RegisterPropertyInteger('BirthdayTextVariable', 0);
+        $this->RegisterPropertyString('BirthdaySound', '');
         $this->RegisterAttributeString('RandomState', '{}');
 
         $this->RegisterAttributeInteger('Fired', 0);
@@ -178,12 +206,28 @@ class InfoAnnouncement extends IPSModule
     public function Schedule(): void
     {
         $now = time();
+        // delayed announcement (weekend, public holiday, school holidays) is due
+        $delayed = $this->ReadAttributeInteger('DelayedUntil');
+        if ($delayed > 0 && $delayed <= $now) {
+            $this->WriteAttributeInteger('DelayedUntil', 0);
+            $this->Run();
+            $delayed = 0;
+        }
         $due = $this->DueTime($now - 90);
         if ($due !== null && $due <= $now && $this->ReadAttributeInteger('Fired') < $due) {
             $this->WriteAttributeInteger('Fired', $due);
-            $this->Run();
+            $delay = $this->OffDayDelay();
+            if ($delay > 0) {
+                $delayed = $due + $delay * 60;
+                $this->WriteAttributeInteger('DelayedUntil', $delayed);
+            } else {
+                $this->Run();
+            }
         }
         $next = $this->DueTime(time() + 1);
+        if ($delayed > time() && ($next === null || $delayed < $next)) {
+            $next = $delayed;
+        }
         $this->SetTimerInterval('Schedule', $next === null ? 0 : max(1000, ($next - time()) * 1000 + 500));
         $text = $next === null ? '-' : $this->Translate(self::WEEKDAYS[(int) date('w', $next)]) . ' ' . date('d.m. H:i', $next);
         if (@$this->GetIDForIdent('Next') && $this->GetValue('Next') !== $text) {
@@ -216,6 +260,25 @@ class InfoAnnouncement extends IPSModule
     public function Preview(): string
     {
         return $this->PreviewCaption();
+    }
+
+    /**
+     * Delay in minutes for today: on weekends and public holidays (optionally also during school holidays) if a delay is set
+     * and the optional switch variable is on. 0 = no delay.
+     */
+    private function OffDayDelay(): int
+    {
+        $minutes = $this->ReadPropertyInteger('DelayOffDays');
+        $minutesVariable = $this->ReadPropertyInteger('DelayMinutesVariable');
+        if ($minutesVariable > 0 && IPS_VariableExists($minutesVariable)) {
+            $minutes = (int) GetValue($minutesVariable);
+        }
+        $switch = $this->ReadPropertyInteger('DelaySwitch');
+        if ($minutes <= 0 || ($switch > 0 && IPS_VariableExists($switch) && !GetValue($switch))) {
+            return 0;
+        }
+        $off = !$this->IsWorkday(time()) || ($this->ReadPropertyBoolean('DelayVacation') && $this->SchoolHolidays() !== '');
+        return $off ? $minutes : 0;
     }
 
     private function PreviewCaption(): string
@@ -329,6 +392,14 @@ class InfoAnnouncement extends IPSModule
             $items[] = ['text' => sprintf($this->Translate('Today between %s and %s.'), trim(GetValueFormatted($min)), trim(GetValueFormatted($max))), 'severity' => 0];
         }
 
+        if ($this->ReadPropertyBoolean('IceEnabled')) {
+            $ice = $this->IceRating();
+            if ($ice['level'] > 0) {
+                $items[] = ['text' => $ice['text'], 'severity' => $ice['level'] >= 2 ? 2 : 1, 'reason' => $this->Translate('Slippery roads')];
+            }
+            $this->SendDebug('Ice', $ice['level'] . ' | ' . $ice['why'], 0);
+        }
+
         // electricity: grid supply (alert above the limit), feed-in
         if ($id = $var('BaseGrid')) {
             $kwh = $this->YesterdayValue($id);
@@ -363,6 +434,11 @@ class InfoAnnouncement extends IPSModule
                 'reason'       => sprintf($this->Translate($absent ? 'Water %s l although nobody was at home' : 'Water %s l'), $num($liter))];
         }
 
+        // air quality indoors and fine dust outdoors
+        foreach ($this->AirItems() as $item) {
+            $items[] = $item;
+        }
+
         // e-cars
         foreach (json_decode($this->ReadPropertyString('BaseCars'), true) ?: [] as $car) {
             $soc = (int) ($car['SocVariable'] ?? 0);
@@ -386,6 +462,187 @@ class InfoAnnouncement extends IPSModule
         return $items;
     }
 
+    /**
+     * Air quality: rooms above the CO2/VOC limits ("Please air: children's room (CO2 1450 ppm)"), otherwise "good";
+     * fine dust outdoors (numeric value with limit, or text of a variable).
+     */
+    private function AirItems(): array
+    {
+        $items = [];
+        $bad = [];
+        $level = 0;
+        $rooms = 0;
+        foreach (json_decode($this->ReadPropertyString('AirRooms'), true) ?: [] as $room) {
+            if (empty($room['Active'])) {
+                continue;
+            }
+            $rooms++;
+            $name = trim((string) ($room['Name'] ?? ''));
+            foreach ([['CO2Variable', 'AirCO2Notice', 'AirCO2Alert', 'CO2 %d ppm'], ['VOCVariable', 'AirVOCNotice', 'AirVOCAlert', 'VOC %d']] as [$field, $notice, $alert, $format]) {
+                $id = (int) ($room[$field] ?? 0);
+                if ($id <= 0 || !IPS_VariableExists($id) || time() - IPS_GetVariable($id)['VariableUpdated'] > 3 * 3600) {
+                    continue;
+                }
+                $value = (float) GetValue($id);
+                if ($value >= $this->ReadPropertyInteger($alert)) {
+                    $level = 2;
+                } elseif ($value >= $this->ReadPropertyInteger($notice)) {
+                    $level = max($level, 1);
+                } else {
+                    continue;
+                }
+                $bad[] = $name . ' (' . sprintf($this->Translate($format), (int) round($value)) . ')';
+            }
+        }
+        if ($bad !== []) {
+            $items[] = ['text' => sprintf($this->Translate('Please air the rooms: %s.'), implode(', ', $bad)), 'severity' => $level, 'reason' => $this->Translate('Air quality indoors')];
+        } elseif ($rooms > 0 && $this->ReadPropertyBoolean('AirSayGood')) {
+            $items[] = ['text' => $this->Translate('The air quality in the house is good.'), 'severity' => 0];
+        }
+        $dust = $this->ReadPropertyInteger('DustVariable');
+        if ($dust > 0 && IPS_VariableExists($dust)) {
+            $value = GetValue($dust);
+            if (is_string($value)) {
+                if (trim($value) !== '') {
+                    $alert = preg_match('/bedenklich|hoch|extrem|schlecht|unhealthy|high|bad/iu', $value) === 1;
+                    $items[] = ['text' => $value, 'severity' => $alert ? 2 : 0, 'reason' => $this->Translate('Fine dust outdoors')];
+                }
+            } else {
+                $limit = $this->ReadPropertyFloat('DustAlert');
+                $items[] = ['text' => sprintf($this->Translate('Fine dust outdoors %s.'), trim(GetValueFormatted($dust))), 'severity' => $limit > 0 && (float) $value > $limit ? 2 : 0,
+                    'reason'       => $this->Translate('Fine dust outdoors')];
+            }
+        }
+        return $items;
+    }
+
+    /**
+     * Ice rating 0–3 with text (improved version of the former script logic):
+     * 3 precipitation on frozen ground or at frost, freezing rain, official ice warning "Severe";
+     * 2 official ice/snow warning, refreezing wetness (rain within 6 h, ≤ 0.5 °C), hoar frost (≤ 0 °C, dew point spread ≤ 1.5 K);
+     * 1 possible today (≤ 3 °C, lowest temperature ≤ 1 °C, precipitation expected or humidity ≥ 90 %) or – for evening
+     *   announcements – possible in the night (lowest temperature tomorrow ≤ 0 °C and precipitation probability ≥ 50 %).
+     * Sensor values older than one hour (forecasts six hours) are ignored.
+     */
+    private function IceRating(): array
+    {
+        $fresh = function (string $property, int $maxAge = 3600): ?float
+        {
+            $id = $this->ReadPropertyInteger($property);
+            if ($id <= 0 || !IPS_VariableExists($id) || time() - IPS_GetVariable($id)['VariableUpdated'] > $maxAge) {
+                return null;
+            }
+            return (float) GetValue($id);
+        };
+        $t = $fresh('BaseTemperature');
+        if ($t === null) {
+            return ['level' => 0, 'text' => '', 'why' => 'no current outdoor temperature'];
+        }
+        $temperature = $this->ReadPropertyInteger('BaseTemperature');
+        $minLast12 = $t;
+        foreach ($this->Logged($temperature, 12 * 3600) as $value) {
+            $minLast12 = min($minLast12, (float) $value['Value']);
+        }
+        $rainId = $this->ReadPropertyInteger('IceRain');
+        $rainNow = $rainId > 0 && IPS_VariableExists($rainId) && (float) GetValue($rainId) > 0;
+        $rainAgo = $rainNow ? 0.0 : null;
+        foreach ($this->Logged($rainId, 6 * 3600) as $value) {
+            if ((float) $value['Value'] > 0) {
+                $hours = (time() - (int) $value['TimeStamp']) / 3600;
+                $rainAgo = $rainAgo === null ? $hours : min($rainAgo, $hours);
+            }
+        }
+        $snowNow = ($fresh('IceSnow', 3 * 3600) ?? 0.0) > 0;
+        $humidity = $fresh('IceHumidity', 2 * 3600);
+        $spread = null;
+        if ($humidity !== null && $humidity > 0 && $humidity <= 100) {
+            $g = log($humidity / 100) + (17.62 * $t) / (243.12 + $t);
+            $spread = $t - 243.12 * $g / (17.62 - $g);
+        }
+        $minToday = $fresh('BaseTempMin', 6 * 3600);
+        $rainToday = $fresh('IceRainToday', 6 * 3600) ?? 0.0;
+        $snowToday = $fresh('IceSnowToday', 6 * 3600) ?? 0.0;
+        $conditionId = $this->ReadPropertyInteger('BaseCondition');
+        $condition = $conditionId > 0 && IPS_VariableExists($conditionId) ? (string) GetValueFormatted($conditionId) : '';
+        $warnIce = '';
+        $warnSnow = false;
+        foreach (IPS_GetInstanceListByModuleID(self::WARNHUB) as $hub) {
+            if (!function_exists('WHUB_GetActiveWarnings')) {
+                break;
+            }
+            foreach ((json_decode((string) @WHUB_GetActiveWarnings($hub), true)['warnings'] ?? []) as $warning) {
+                $event = (string) ($warning['event'] ?? '');
+                if (preg_match('/glatt|glätte|eisregen|ice|freezing/iu', $event)) {
+                    $warnIce = ($warnIce === 'Severe' || in_array((string) ($warning['severity'] ?? ''), ['Severe', 'Extreme'], true)) ? 'Severe' : 'Moderate';
+                } elseif (preg_match('/schnee|snow/iu', $event)) {
+                    $warnSnow = true;
+                }
+            }
+        }
+        $why = sprintf(
+            'T=%.1f Tmin12h=%.1f rain=%s rainAgo=%s snow=%s RH=%s spread=%s TminToday=%s rainToday=%.1f snowToday=%.1f cond=%s warn=%s%s',
+            $t,
+            $minLast12,
+            $rainNow ? 'yes' : 'no',
+            $rainAgo === null ? '-' : number_format($rainAgo, 1),
+            $snowNow ? 'yes' : 'no',
+            $humidity === null ? '-' : (string) round($humidity),
+            $spread === null ? '-' : number_format($spread, 1),
+            $minToday === null ? '-' : number_format($minToday, 1),
+            $rainToday,
+            $snowToday,
+            $condition,
+            $warnIce ?: '-',
+            $warnSnow ? '+snow' : ''
+        );
+        $frozen = $minLast12 <= 0.0;
+        $precipitation = $rainNow || $snowNow;
+        $rate = fn (int $level, string $text): array => ['level' => $level, 'text' => $this->Translate($text), 'why' => $why];
+        if ($warnIce === 'Severe') {
+            return $rate(3, 'Attention, official ice warning! Please only drive if necessary.');
+        }
+        if ($t <= 1.5 && preg_match('/eisregen|gefrierend|freezing/iu', $condition)) {
+            return $rate(3, 'Attention, black ice due to freezing rain.');
+        }
+        if ($precipitation && $t <= 1.0 && ($frozen || $t <= 0.0)) {
+            return $snowNow || $t <= -1.0 ? $rate(3, 'Attention, it is snowing with frost, roads and paths are slippery.') : $rate(3, 'Attention, black ice! Rain is falling on frozen ground.');
+        }
+        if ($warnIce !== '') {
+            return $rate(2, 'Attention, official ice warning for our region.');
+        }
+        if ($warnSnow && $t <= 1.0) {
+            return $rate(2, 'Attention, official snow warning, it may become slippery.');
+        }
+        if ($rainAgo !== null && $t <= 0.5) {
+            return $rate(2, 'Attention, risk of slippery roads due to refreezing wetness.');
+        }
+        if ($t <= 0.0 && $spread !== null && $spread <= 1.5) {
+            return $rate(2, 'Attention, risk of slippery roads due to hoar frost.');
+        }
+        $coldToday = $minToday !== null ? $minToday <= 1.0 : $t <= 1.0;
+        if ($t <= 3.0 && $coldToday && ($rainToday >= 0.5 || $snowToday > 0.0 || ($humidity !== null && $humidity >= 90))) {
+            return $rate(1, 'It may become slippery in places today.');
+        }
+        $minTomorrow = $fresh('IceTempMinTomorrow', 6 * 3600);
+        $probability = $fresh('IceRainProbTomorrow', 6 * 3600);
+        if ($this->Context($this->ReadPropertyString('Time')) === 'evening' && $minTomorrow !== null && $minTomorrow <= 0.0
+            && $probability !== null && $probability >= ($probability <= 1 ? 0.5 : 50)) {
+            return $rate(1, 'It may become slippery during the night.');
+        }
+        return ['level' => 0, 'text' => '', 'why' => $why];
+    }
+
+    /** Logged values of a variable during the last $seconds (empty if not logged). */
+    private function Logged(int $id, int $seconds): array
+    {
+        $archive = IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}')[0] ?? 0;
+        if ($id <= 0 || $archive <= 0 || !IPS_VariableExists($id) || !function_exists('AC_GetLoggedValues') || !@AC_GetLoggingStatus($archive, $id)) {
+            return [];
+        }
+        $values = @AC_GetLoggedValues($archive, $id, time() - $seconds, time(), 0);
+        return is_array($values) ? $values : [];
+    }
+
     /** Variables of the basic blocks (not asked again as automatic source). */
     private function BaseVariables(): array
     {
@@ -396,6 +653,14 @@ class InfoAnnouncement extends IPSModule
         foreach (json_decode($this->ReadPropertyString('BaseCars'), true) ?: [] as $car) {
             $ids[] = (int) ($car['SocVariable'] ?? 0);
             $ids[] = (int) ($car['RangeVariable'] ?? 0);
+        }
+        foreach (json_decode($this->ReadPropertyString('AirRooms'), true) ?: [] as $room) {
+            $ids[] = (int) ($room['CO2Variable'] ?? 0);
+            $ids[] = (int) ($room['VOCVariable'] ?? 0);
+        }
+        foreach (['DustVariable', 'IceHumidity', 'IceRain', 'IceSnow', 'IceRainToday', 'IceSnowToday', 'IceTempMinTomorrow', 'IceRainProbTomorrow',
+            'DelaySwitch', 'DelayMinutesVariable', 'BirthdayTextVariable'] as $property) {
+            $ids[] = $this->ReadPropertyInteger($property);
         }
         return array_values(array_filter($ids, fn ($id) => $id > 0));
     }
@@ -493,6 +758,7 @@ class InfoAnnouncement extends IPSModule
         $texts = [];
         $sounds = [];
         $closing = '';
+        $birthdayToday = false;
         foreach ($this->ListRows('SpecialDays') as $row) {
             $date = $this->RuleDate((string) ($row['Date'] ?? ''), (int) date('Y', $today));
             if ($date !== $today) {
@@ -532,6 +798,9 @@ class InfoAnnouncement extends IPSModule
                 if (trim((string) ($row['Sound'] ?? '')) !== '') {
                     $sounds[] = trim((string) $row['Sound']);
                 }
+                if ($type === 0) {
+                    $birthdayToday = true;
+                }
             } else {
                 $sentences = $days === 1
                     ? [0 => 'Tomorrow is the birthday of {name}.', 1 => 'Tomorrow is the wedding anniversary of {name}.', 2 => 'Tomorrow is the anniversary: {name}.']
@@ -539,6 +808,28 @@ class InfoAnnouncement extends IPSModule
                 $text = $this->Translate($sentences[$type] ?? $sentences[0]);
             }
             $texts[] = $this->Fill(str_replace(['{name}', '{age}', '{days}'], [trim((string) ($row['Name'] ?? '')), (string) $age, (string) $days], $text));
+        }
+        // birthdays from the calendar: appointment (or text variable) containing the keyword, e.g. "Birthday Emil"
+        $keyword = trim($this->ReadPropertyString('BirthdayKeyword'));
+        if ($keyword !== '') {
+            $titles = array_column($this->CalendarToday($today), 'name');
+            $textVariable = $this->ReadPropertyInteger('BirthdayTextVariable');
+            if ($textVariable > 0 && IPS_VariableExists($textVariable)) {
+                $titles = array_merge($titles, preg_split('/[\r\n;,]+/u', (string) GetValue($textVariable)) ?: []);
+            }
+            foreach ($titles as $title) {
+                if (mb_stripos($title, $keyword) === false) {
+                    continue;
+                }
+                $name = trim((string) preg_replace('/' . preg_quote($keyword, '/') . '\s*(von|of)?/iu', '', $title), " \t:-–");
+                if (!$birthdayToday && $name !== '') {
+                    $texts[] = str_replace('{name}', $name, $this->Translate('Happy birthday, {name}!'));
+                }
+                if (trim($this->ReadPropertyString('BirthdaySound')) !== '') {
+                    $sounds[] = trim($this->ReadPropertyString('BirthdaySound'));
+                }
+                $birthdayToday = true;
+            }
         }
         foreach ($this->ListRows('Countdowns') as $row) {
             $year = (int) date('Y', $today);
