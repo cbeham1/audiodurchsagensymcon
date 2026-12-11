@@ -324,17 +324,17 @@ class InfoAnnouncement extends IPSModule
         $e = fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
         $colors = ['#8a96a3', '#f1c40f', '#f39c12'];
         $color = $colors[max(0, min(2, (int) $result['severity']))];
-        $parts = array_map(fn ($p) => '<p style="margin:0 0 8px 0">' . $e($p) . '</p>', $result['parts']);
+        $parts = ['<p style="margin:0 0 6px 0">' . implode(' ', array_map($e, $result['parts'])) . '</p>'];
         if ($result['sounds'] !== []) {
-            $parts[] = '<p style="margin:0 0 8px 0;opacity:.7">♪ ' . $e(implode(', ', array_map('basename', $result['sounds']))) . '</p>';
+            $parts[] = '<p style="margin:0 0 6px 0;opacity:.7">♪ ' . $e(implode(', ', array_map('basename', $result['sounds']))) . '</p>';
         }
         $notice = '';
         if ($message && $result['reasons'] !== []) {
             $notice = '<div style="margin-top:.5em;padding:.35em .6em;border-left:4px solid ' . $color . ';background:rgba(243,156,18,.12);font-weight:600">'
                 . $e($this->Translate('Notice') . ': ' . implode(', ', $result['reasons'])) . '</div>';
         }
-        return '<div style="font-family:inherit;font-size:17px;line-height:1.5;padding:4px 6px;max-height:100%;overflow:auto">'
-            . '<div style="display:flex;align-items:center;gap:.5em;margin-bottom:.4em">'
+        return '<div style="font-family:inherit;font-size:16px;line-height:1.45;padding:2px 4px;overflow:hidden">'
+            . '<div style="display:flex;align-items:center;gap:.5em;margin-bottom:4px">'
             . '<span style="width:12px;height:12px;flex:none;border-radius:50%;background:' . $color . ';display:inline-block"></span>'
             . '<b style="font-size:20px">' . $e(IPS_GetName($this->InstanceID)) . '</b>'
             . '<span style="opacity:.7;font-size:14px;margin-left:auto">' . $e($this->Translate('As of') . ' ' . date('d.m.Y H:i')) . '</span></div>'
