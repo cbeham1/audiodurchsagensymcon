@@ -14,6 +14,12 @@
                     "validate": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
                 },
                 {
+                    "type": "SelectVariable",
+                    "name": "TimeVariable",
+                    "caption": "or time from variable (e.g. adjustable in the visualization)",
+                    "width": "400px"
+                },
+                {
                     "type": "Select",
                     "name": "Days",
                     "caption": "Days",
@@ -198,6 +204,50 @@
                             "name": "BaseHotAbove",
                             "caption": "Alert above (°C)",
                             "digits": 1
+                        }
+                    ]
+                },
+                {
+                    "type": "Label",
+                    "caption": "Weather tomorrow (e.g. for an evening announcement)"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "TomorrowMin",
+                            "caption": "Lowest temperature tomorrow",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "TomorrowMax",
+                            "caption": "Highest temperature tomorrow",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "TomorrowCondition",
+                            "caption": "Weather condition tomorrow (text)",
+                            "width": "400px"
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectVariable",
+                            "name": "TomorrowRainProb",
+                            "caption": "Probability of rain tomorrow (said from 40 %)",
+                            "width": "400px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "TomorrowPV",
+                            "caption": "PV forecast tomorrow",
+                            "width": "400px"
                         }
                     ]
                 },

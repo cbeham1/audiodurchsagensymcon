@@ -38,6 +38,13 @@ class InfoAnnouncement extends IPSModule
         parent::Create();
 
         $this->RegisterPropertyString('Time', '07:00');
+        $this->RegisterPropertyInteger('TimeVariable', 0);
+        // basic block: weather tomorrow
+        $this->RegisterPropertyInteger('TomorrowMin', 0);
+        $this->RegisterPropertyInteger('TomorrowMax', 0);
+        $this->RegisterPropertyInteger('TomorrowCondition', 0);
+        $this->RegisterPropertyInteger('TomorrowRainProb', 0);
+        $this->RegisterPropertyInteger('TomorrowPV', 0);
         $this->RegisterPropertyInteger('Days', 0);
         $this->RegisterPropertyBoolean('Bell', false);
         $this->RegisterPropertyInteger('Group', 0);
@@ -137,11 +144,25 @@ class InfoAnnouncement extends IPSModule
         $this->RegisterVariableInteger('LastRun', $this->Translate('Last announcement at'), '~UnixTimestamp', 4);
         $this->RegisterVariableInteger('LastSeverity', $this->Translate('Last severity (0 info, 1 notice, 2 alert)'), '', 5);
         $this->RegisterVariableString('Next', $this->Translate('Next announcement'), '', 6);
+        $this->RegisterVariableString('Display', $this->Translate('Display spoken text'), '~HTMLBox', 7);
+        $this->RegisterVariableString('DisplayMessage', $this->Translate('Display message'), '~HTMLBox', 8);
 
+        foreach ($this->GetMessageList() as $sender => $messages) {
+            foreach ($messages as $message) {
+                if ($message === VM_UPDATE) {
+                    $this->UnregisterMessage($sender, VM_UPDATE);
+                }
+            }
+        }
+        $timeVariable = $this->ReadPropertyInteger('TimeVariable');
+        if ($timeVariable > 0 && IPS_VariableExists($timeVariable)) {
+            $this->RegisterMessage($timeVariable, VM_UPDATE);
+        }
         foreach ($this->GetReferenceList() as $reference) {
             $this->UnregisterReference($reference);
         }
         $ids = array_merge(
+            [$timeVariable, $this->ReadPropertyInteger('DelayMinutesVariable'), $this->ReadPropertyInteger('DelaySwitch')],
             [$this->ReadPropertyInteger('WorkdayVariable'), $this->ReadPropertyInteger('MessageList'), $this->ReadPropertyInteger('CalendarInstance')],
             $this->BaseVariables()
         );
@@ -177,6 +198,8 @@ class InfoAnnouncement extends IPSModule
         if ($Message === IPS_KERNELSTARTED) {
             $this->UnregisterMessage(0, IPS_KERNELSTARTED);
             $this->ApplyChanges();
+        } elseif ($Message === VM_UPDATE && $SenderID === $this->ReadPropertyInteger('TimeVariable')) {
+            $this->Schedule();
         }
     }
 
@@ -237,7 +260,11 @@ class InfoAnnouncement extends IPSModule
             $next = $delayed;
         }
         $this->SetTimerInterval('Schedule', $next === null ? 0 : max(1000, ($next - time()) * 1000 + 500));
-        $text = $next === null ? '-' : $this->Translate(self::WEEKDAYS[(int) date('w', $next)]) . ' ' . date('d.m. H:i', $next);
+        $shown = $next;
+        if ($next !== null && $next !== $delayed && ($minutes = $this->OffDayMinutesFor($next)) > 0) {
+            $shown = $next + $minutes * 60;
+        }
+        $text = $shown === null ? '-' : $this->Translate(self::WEEKDAYS[(int) date('w', $shown)]) . ' ' . date('d.m. H:i', $shown);
         if (@$this->GetIDForIdent('Next') && $this->GetValue('Next') !== $text) {
             $this->SetValue('Next', $text);
         }
@@ -250,6 +277,8 @@ class InfoAnnouncement extends IPSModule
         $this->SetValue('LastText', $result['message']);
         $this->SetValue('LastRun', time());
         $this->SetValue('LastSeverity', $result['severity']);
+        $this->SetValue('Display', $this->DisplayHTML($result, false));
+        $this->SetValue('DisplayMessage', $this->DisplayHTML($result, true));
         if (!$this->HasActiveParent()) {
             $this->LogMessage($this->Translate('No active gateway connected'), KL_WARNING);
             return 'no gateway';
@@ -268,6 +297,48 @@ class InfoAnnouncement extends IPSModule
     public function Preview(): string
     {
         return $this->PreviewCaption();
+    }
+
+    /** Expected delay in minutes for the day of $time (school holidays only known for today). */
+    private function OffDayMinutesFor(int $time): int
+    {
+        $minutes = $this->ReadPropertyInteger('DelayOffDays');
+        $minutesVariable = $this->ReadPropertyInteger('DelayMinutesVariable');
+        if ($minutesVariable > 0 && IPS_VariableExists($minutesVariable)) {
+            $minutes = (int) GetValue($minutesVariable);
+        }
+        $switch = $this->ReadPropertyInteger('DelaySwitch');
+        if ($minutes <= 0 || ($switch > 0 && IPS_VariableExists($switch) && !GetValue($switch))) {
+            return 0;
+        }
+        $vacation = $this->ReadPropertyBoolean('DelayVacation') && date('Y-m-d', $time) === date('Y-m-d') && $this->SchoolHolidays() !== '';
+        return !$this->IsWorkday($time) || $vacation ? $minutes : 0;
+    }
+
+    /**
+     * Readable HTML for a tile: name, time stamp, text in paragraphs; the message variant with the "Notice" line in color
+     * (orange for alerts) – font sizes relative to the tile, colors follow the visualization.
+     */
+    private function DisplayHTML(array $result, bool $message): string
+    {
+        $e = fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
+        $colors = ['#8a96a3', '#f1c40f', '#f39c12'];
+        $color = $colors[max(0, min(2, (int) $result['severity']))];
+        $parts = array_map(fn ($p) => '<p style="margin:0 0 .45em 0">' . $e($p) . '</p>', $result['parts']);
+        if ($result['sounds'] !== []) {
+            $parts[] = '<p style="margin:0 0 .45em 0;opacity:.7">♪ ' . $e(implode(', ', array_map('basename', $result['sounds']))) . '</p>';
+        }
+        $notice = '';
+        if ($message && $result['reasons'] !== []) {
+            $notice = '<div style="margin-top:.5em;padding:.35em .6em;border-left:4px solid ' . $color . ';background:rgba(243,156,18,.12);font-weight:600">'
+                . $e($this->Translate('Notice') . ': ' . implode(', ', $result['reasons'])) . '</div>';
+        }
+        return '<div style="font-family:inherit;font-size:1.05em;line-height:1.45;padding:.2em .3em;max-height:100%;overflow:auto">'
+            . '<div style="display:flex;align-items:center;gap:.5em;margin-bottom:.4em">'
+            . '<span style="width:.7em;height:.7em;border-radius:50%;background:' . $color . ';display:inline-block"></span>'
+            . '<b style="font-size:1.1em">' . $e(IPS_GetName($this->InstanceID)) . '</b>'
+            . '<span style="opacity:.65;font-size:.85em;margin-left:auto">' . $e($this->Translate('As of') . ' ' . date('d.m.Y H:i')) . '</span></div>'
+            . implode('', $parts) . $notice . '</div>';
     }
 
     /**
@@ -313,7 +384,7 @@ class InfoAnnouncement extends IPSModule
     /** Texts of intro, active blocks, automatic sources and outro: speech, parts, message (with "Notice:" line), severity, reasons. */
     private function Compose(): array
     {
-        $context = $this->Context($this->ReadPropertyString('Time'));
+        $context = $this->Context($this->TimeOfDay());
         $blocks = array_values(array_filter($this->BlockRows(), fn ($b) => !empty($b['Active'])));
         usort($blocks, fn ($a, $b) => (int) ($a['Position'] ?? 0) <=> (int) ($b['Position'] ?? 0));
         // basic blocks (weather, electricity, PV, water, e-car) come first
@@ -410,6 +481,22 @@ class InfoAnnouncement extends IPSModule
                 $items[] = ['text' => $ice['text'], 'severity' => $ice['level'] >= 2 ? 2 : 1, 'reason' => $this->Translate('Slippery roads')];
             }
             $this->SendDebug('Ice', $ice['level'] . ' | ' . $ice['why'], 0);
+        }
+
+        // weather tomorrow
+        if (($min = $var('TomorrowMin')) && ($max = $var('TomorrowMax'))) {
+            $text = $this->Translate('The forecast for tomorrow');
+            if ($condition = $var('TomorrowCondition')) {
+                $text .= ': ' . mb_strtolower(mb_substr(trim(GetValueFormatted($condition)), 0, 1)) . mb_substr(trim(GetValueFormatted($condition)), 1);
+            }
+            $text .= ', ' . sprintf($this->Translate('between %s and %s'), trim(GetValueFormatted($min)), trim(GetValueFormatted($max)));
+            if (($rain = $var('TomorrowRainProb')) && ($p = (float) GetValue($rain)) >= ($p <= 1 ? 0.4 : 40)) {
+                $text .= ', ' . sprintf($this->Translate('probability of rain %d percent'), (int) round($p <= 1 ? $p * 100 : $p));
+            }
+            $items[] = ['text' => $text . '.', 'severity' => 0];
+        }
+        if ($id = $var('TomorrowPV')) {
+            $items[] = ['text' => sprintf($this->Translate('The expected PV yield for tomorrow is about %s.'), trim(GetValueFormatted($id))), 'severity' => 0];
         }
 
         // electricity: grid supply (alert above the limit), feed-in
@@ -639,7 +726,7 @@ class InfoAnnouncement extends IPSModule
         }
         $minTomorrow = $fresh('IceTempMinTomorrow', 6 * 3600);
         $probability = $fresh('IceRainProbTomorrow', 6 * 3600);
-        if ($this->Context($this->ReadPropertyString('Time')) === 'evening' && $minTomorrow !== null && $minTomorrow <= 0.0
+        if ($this->Context($this->TimeOfDay()) === 'evening' && $minTomorrow !== null && $minTomorrow <= 0.0
             && $probability !== null && $probability >= ($probability <= 1 ? 0.5 : 50)) {
             return $rate(1, 'It may become slippery during the night.');
         }
@@ -672,7 +759,8 @@ class InfoAnnouncement extends IPSModule
     private function BaseVariables(): array
     {
         $ids = [];
-        foreach (['BaseTemperature', 'BaseCondition', 'BaseTempMin', 'BaseTempMax', 'BaseGrid', 'BaseGridDetail', 'BaseFeedIn', 'BasePV', 'BaseWater', 'BasePresence'] as $property) {
+        foreach (['BaseTemperature', 'BaseCondition', 'BaseTempMin', 'BaseTempMax', 'BaseGrid', 'BaseGridDetail', 'BaseFeedIn', 'BasePV', 'BaseWater', 'BasePresence',
+            'TomorrowMin', 'TomorrowMax', 'TomorrowCondition', 'TomorrowRainProb', 'TomorrowPV'] as $property) {
             $ids[] = $this->ReadPropertyInteger($property);
         }
         foreach (json_decode($this->ReadPropertyString('BaseCars'), true) ?: [] as $car) {
@@ -756,6 +844,10 @@ class InfoAnnouncement extends IPSModule
         $set('BaseCondition', 1, 'Conditions');
         $set('BaseTempMin', 1, 'DailyForecastTemperatureMin_00');
         $set('BaseTempMax', 1, 'DailyForecastTemperatureMax_00');
+        $set('TomorrowMin', 1, 'DailyForecastTemperatureMin_01');
+        $set('TomorrowMax', 1, 'DailyForecastTemperatureMax_01');
+        $set('TomorrowCondition', 1, 'DailyForecastConditions_01');
+        $set('TomorrowRainProb', 1, 'DailyForecastRainProbability_01');
         $cars = json_decode($this->ReadPropertyString('BaseCars'), true) ?: [];
         if ($cars === []) {
             foreach (IPS_GetInstanceListByModuleID(self::MODULE_IDS[3]) as $instance) {
@@ -1172,11 +1264,30 @@ class InfoAnnouncement extends IPSModule
     // Schedule
     // ---------------------------------------------------------------------------------------------------------------
 
+    /**
+     * Time of the announcement "HH:MM": from the time variable (seconds of the day, timestamp or text "HH:MM"), otherwise the property.
+     */
+    private function TimeOfDay(): string
+    {
+        $id = $this->ReadPropertyInteger('TimeVariable');
+        if ($id > 0 && IPS_VariableExists($id)) {
+            $value = GetValue($id);
+            if (is_string($value) && preg_match('/^\s*(\d{1,2}):(\d{2})/', $value, $m)) {
+                return sprintf('%02d:%02d', $m[1], $m[2]);
+            }
+            if (is_numeric($value)) {
+                $value = (int) $value;
+                return $value >= 0 && $value < 86400 ? sprintf('%02d:%02d', intdiv($value, 3600), intdiv($value % 3600, 60)) : date('H:i', $value);
+            }
+        }
+        return trim($this->ReadPropertyString('Time'));
+    }
+
     /** Next time (>= $from) when the announcement is active, or null. */
     private function DueTime(int $from): ?int
     {
         if (!@$this->GetIDForIdent('Active') || !$this->GetValue('Active')
-            || !preg_match('/^(\d{1,2}):(\d{2})$/', trim($this->ReadPropertyString('Time')), $m)) {
+            || !preg_match('/^(\d{1,2}):(\d{2})$/', $this->TimeOfDay(), $m)) {
             return null;
         }
         for ($day = 0; $day <= 8; $day++) {
