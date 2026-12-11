@@ -277,7 +277,7 @@ class InfoAnnouncement extends IPSModule
         $this->SetValue('LastText', $result['message']);
         $this->SetValue('LastRun', time());
         $this->SetValue('LastSeverity', $result['severity']);
-        $this->SetValue('Display', $this->DisplayHTML($result, false));
+        $this->SetValue('Display', $this->DisplayHTML($result, true));
         $this->SetValue('DisplayMessage', $this->DisplayHTML($result, true));
         if (!$this->HasActiveParent()) {
             $this->LogMessage($this->Translate('No active gateway connected'), KL_WARNING);
