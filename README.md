@@ -166,6 +166,7 @@ Action **"Say on all active devices"**: speaks the test text at once.
 | Setting | Meaning | Values / default |
 | --- | --- | --- |
 | **Time** | Time of the announcement | HH:MM, default 07:00 |
+| **or time from variable** | Own variable, e.g. adjustable in the visualization (seconds of day, timestamp or "HH:MM"); has priority, a change reschedules immediately | |
 | **Days** | Daily, Monday to Friday, Saturday and Sunday, **Workdays**, **Days off**, single weekdays | "Workdays" = Mon–Fri without public holidays (or workday variable) |
 | **Devices** | All active devices of the gateway or group 1/2/3 | |
 | **Include church bells for the noon ringing** | Bells of the gateway before the speech | |
@@ -173,6 +174,8 @@ Action **"Say on all active devices"**: speaks the test text at once.
 | **Automatic sources** | Ask all found sources at every announcement (interface modules, catalog) | off, **only notices and alerts** (default), everything |
 
 ### 5.2 Basic blocks – weather and ice
+
+**Weather tomorrow** (e.g. evening announcement): lowest/highest temperature tomorrow, condition tomorrow, probability of rain tomorrow (said from 40 %), PV forecast tomorrow – "The weather forecast for tomorrow: snow, between 0.3 °C and 3.6 °C …".
 
 | Setting | Meaning / example |
 | --- | --- |
@@ -395,6 +398,7 @@ as block (Search sources → tick) and set position, text and minimum level.
 | Instance | Ident | Description |
 | --- | --- | --- |
 | Announcement | Active, Announce, LastText, LastRun, LastSeverity, Next | on/off, button, last text, time, severity 0–2, next time (incl. delay) |
+| Announcement | Display, DisplayMessage | HTML tiles for the visualization: name, time stamp, text (16 px, no own scroll bar), music and colored "Notice" line; DisplayMessage shows the message text |
 | Gateway | Enabled, LastText, LastRun, Speech | audio main switch, last announcement of all instances, MP3 |
 
 ## 14. PHP commands
@@ -420,7 +424,7 @@ bool   INFOG_Say(int $GatewayID, string $Text); // free text on all active devic
 
 If you like the module and want to say thanks, I'd be happy about a small donation – completely voluntary, with no claim to anything in return or to support.
 
-[☕ Donate via PayPal](https://www.paypal.com/donate/?hosted_button_id=ZKZCWLUTWKTCQ)
+[☕ Donate via PayPal](https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR)
 
 ## License
 

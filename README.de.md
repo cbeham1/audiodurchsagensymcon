@@ -172,6 +172,7 @@ Die Zentrale hat außerdem die Variable **„Ton ein (alle Durchsagen)“** – 
 | Einstellung | Bedeutung | Werte / Standard | Hinweis |
 | --- | --- | --- | --- |
 | **Uhrzeit** | Zeitpunkt der Durchsage | HH:MM, Standard 07:00 | |
+| **oder Uhrzeit aus Variable** | Uhrzeit aus einer eigenen Variable, z. B. in der Visualisierung einstellbar | Sekunden seit Mitternacht, Zeitstempel oder Text „HH:MM“ | Hat Vorrang vor „Uhrzeit“; eine Änderung der Variable plant die Durchsage sofort neu |
 | **Tage** | An welchen Tagen | Täglich, Montag bis Freitag, Samstag und Sonntag, **Arbeitstage**, **Freie Tage**, einzelne Wochentage | „Arbeitstage“: Mo–Fr ohne Feiertage (oder Arbeitstag-Variable, siehe 5.8) |
 | **Geräte** | Welche Lautsprecher der Zentrale | Alle aktiven, Gruppe 1, Gruppe 2, Gruppe 3 | |
 | **Kirchenglocken für Mittagsläuten einbinden** | Spielt vor der Sprache die Glocken der Zentrale | an/aus | |
@@ -194,6 +195,15 @@ Die Zentrale hat außerdem die Variable **„Ton ein (alle Durchsagen)“** – 
 | **Schnee jetzt / letzte Stunde** | Schneemenge | |
 | **Regen heute / Schnee heute** | Vorhersage | Für „Heute kann es stellenweise glatt werden“ |
 | **Tiefstwert morgen / Niederschlagswahrscheinlichkeit morgen** | Für die Nachtwarnung in Abenddurchsagen (ab 15 Uhr) | Wahrscheinlichkeit 0–1 oder 0–100 |
+
+**Wetter morgen** (z. B. für eine Abenddurchsage, „Aus bekannten Modulen vorbelegen“ füllt die Felder aus OpenWeatherMap):
+
+| Einstellung | Bedeutung | Beispielsatz / Hinweis |
+| --- | --- | --- |
+| **Tiefstwert morgen / Höchstwert morgen** | Vorhersage-Variablen | „Die Wettervorhersage für morgen: schnee, zwischen 0,3 °C und 3,6 °C …“ (nur wenn beide gewählt) |
+| **Wetterlage morgen (Text)** | Text-Variable, z. B. OWM „DailyForecastConditions_01“ | wird vor die Temperaturen gesetzt |
+| **Regenwahrscheinlichkeit morgen** | 0–1 oder 0–100 | wird erst ab 40 % angesagt |
+| **PV-Prognose morgen** | kWh-Variable, z. B. aus „PV-Prognose“/Solcast | „Der erwartete PV-Ertrag für morgen liegt bei etwa 7 kWh.“ |
 
 **Glätte-Stufen:** 3 = Glatteis (gefrierender Regen, Niederschlag auf gefrorenen Boden oder bei Frost, amtliche Warnung
 „schwer“) · 2 = Glättegefahr (amtliche Glatteis-/Schneewarnung, überfrierende Nässe ≤ 0,5 °C, Reif ≤ 0 °C) · 1 = möglich
@@ -520,6 +530,8 @@ beschrieben; die Übersicht steht in der Einleitung.
 | Durchsage | LastRun | Letzte Durchsage um | Zeitpunkt |
 | Durchsage | LastSeverity | Letzte Stufe | 0 Info, 1 Hinweis, 2 auffällig |
 | Durchsage | Next | Nächste Durchsage | Nächster Termin (inkl. Verzögerung) |
+| Durchsage | Display | Anzeige | HTML-Kachel für die Visualisierung: Name, Stand, gesprochener Text als Fließtext (16 px, ohne eigene Scrollleiste), Musik und farbige Zeile „Auffällig: …“ |
+| Durchsage | DisplayMessage | Anzeige Meldung | wie „Anzeige“, Text wie in der Meldung – nur nötig, wenn er sich vom gesprochenen unterscheidet |
 | Zentrale | Enabled | Ton ein (alle Durchsagen) | Hauptschalter für den Ton |
 | Zentrale | LastText, LastRun | Letzte Durchsage | Letzte Durchsage aller Instanzen |
 | Zentrale | Speech | Letzte Durchsage (MP3) | Medienobjekt |
@@ -552,7 +564,7 @@ bool   INFOG_Say(int $ZentraleID, string $Text); // freier Text auf allen aktive
 
 Falls dir das Modul gefällt und du dich bedanken möchtest, freue ich mich über eine kleine Spende – völlig freiwillig, ohne Anspruch auf Gegenleistung oder Support.
 
-[☕ Spenden via PayPal](https://www.paypal.com/donate/?hosted_button_id=ZKZCWLUTWKTCQ)
+[☕ Spenden via PayPal](https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR)
 
 ## Lizenz
 
