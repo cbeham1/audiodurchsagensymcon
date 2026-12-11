@@ -37,7 +37,7 @@
             "Battery (%)": "Akku (%)",
             "Battery {name}": "Akku {name}",
             "Before the random text (e.g. \"Here is today's poem:\")": "Vor dem Zufallstext (z. B. „Das Gedicht für heute:“)",
-            "Bell before": "Glocken davor",
+            "Bell before": "Kirchenglocken für Mittagsläuten einbinden",
             "Birthday": "Geburtstag",
             "Birthdays and anniversaries (date DD.MM or DD.MM.YYYY for the age; countdown = days before that are announced)": "Geburtstage und Jahrestage (Datum TT.MM oder TT.MM.JJJJ für das Alter; Countdown = so viele Tage vorher ansagen)",
             "Block object #%d does not exist": "Baustein-Objekt #%d existiert nicht",
