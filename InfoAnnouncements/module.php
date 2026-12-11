@@ -815,13 +815,14 @@ class InfoAnnouncement extends IPSModule
             $titles = array_column($this->CalendarToday($today), 'name');
             $textVariable = $this->ReadPropertyInteger('BirthdayTextVariable');
             if ($textVariable > 0 && IPS_VariableExists($textVariable)) {
-                $titles = array_merge($titles, preg_split('/[\r\n;,]+/u', (string) GetValue($textVariable)) ?: []);
+                $plain = strip_tags((string) preg_replace('/<br\s*\/?>|<\/(div|p|tr|li)>/i', "\n", (string) GetValue($textVariable)));
+                $titles = array_merge($titles, preg_split('/[\r\n;,]+/u', html_entity_decode($plain, ENT_QUOTES, 'UTF-8')) ?: []);
             }
             foreach ($titles as $title) {
                 if (mb_stripos($title, $keyword) === false) {
                     continue;
                 }
-                $name = trim((string) preg_replace('/' . preg_quote($keyword, '/') . '\s*(von|of)?/iu', '', $title), " \t:-–");
+                $name = preg_match('/' . preg_quote($keyword, '/') . '\s*(?:von|of)?\s*[:\-–]?\s*(.+)$/iu', trim($title), $m) ? trim($m[1], " \t.!") : '';
                 if (!$birthdayToday && $name !== '') {
                     $texts[] = str_replace('{name}', $name, $this->Translate('Happy birthday, {name}!'));
                 }
