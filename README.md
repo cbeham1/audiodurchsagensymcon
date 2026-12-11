@@ -37,6 +37,35 @@ The gateway is created and connected automatically with the first announcement. 
 messages, then checks the conditions for audio. If they are met it creates the speech (MP3), switches on smart plugs if
 necessary and plays **church bells → speech → music**.
 
+### Supported modules of the Module Store
+
+| Area | Store module (bundle) | Used for |
+| --- | --- | --- |
+| Output | **Sonos** (`de.kugelberg.sonos`) | announcement with bells and music, several rooms at once |
+| Output | **Echo Remote 2** (`fonzo.ipsymconechoremote`) | speech or announcement with gong on Echo devices |
+| Output | **Fully Kiosk Browser** (`schnittcher.info.ips.fullykioskbrowser`) | MP3 or speech on Android tablets |
+| Output | *LG webOS* (module `SymconWebOS`, not in the store) | notification on the TV |
+| Speech | **Text to Speech (AWS Polly)** (`de.symcon.ttsawspolly`) | speech synthesis (or Google directly or own script) |
+| Messages | **Meldungszentrale Visu** (`at.castillobeham.meldungszentrale`) | message entry with category and display duration |
+| Calendar | **iCal-Calendar** (`de.bumaas.ical`) | school holidays, appointments `{events}`, holiday calendar, birthdays |
+| Announcement interface | **Pollen CH/DE/AT/FR/ES/…** (`at.castillobeham.pollen`) | own allergens today/tomorrow |
+| Announcement interface | **Venta Local** (`at.castillobeham.venta`) | refill water, tank full, maintenance due |
+| Announcement interface | **Xplora** (`at.castillobeham.xplora`) | location of the kids watch, battery low |
+| Announcement interface | **Withings Scale** (`at.castillobeham.withings`) | last measurement with change |
+| Announcement interface | **Roborock Cloud** (`at.castillobeham.roborock`) | errors, consumables, cleaning today |
+| Announcement interface | **SureFlap Connect** (`at.castillobeham.sureflap`) | pet inside/outside, battery, unknown animals |
+| Catalog / basic blocks | **OpenWeatherMap** (`demel42.openweathermap`) | temperature, condition, min/max, ice |
+| Catalog / basic blocks | **NetatmoWeather** (`demel42.netatmo.weather`) | outdoor temperature |
+| Catalog | **WarnHub** (`eu.dg.warnhub`) | official warnings, ice |
+| Catalog / basic blocks | **Smartcar** (`smartcar.symcon`) | e-car battery, range, charging |
+| Catalog | **Strompreis (Vorhersage)** (`de.paresy.electricityprice`) | current electricity price |
+| Catalog | **NRG-Stack Prognose** (`eu.dg.prognose`) | PV forecast today/tomorrow |
+| Catalog | **KEBA KeConnect P30** (`demel42.keba.keconnect`) | wallbox errors |
+| Catalog | **Astronomie** (`fonzo.ipsymconastronomy`) | sunrise/sunset |
+
+Everything else (energy and water meters, KNX sensors, air quality …) is added with basic blocks or variable blocks –
+no particular module is needed.
+
 ---
 
 ## 2. Requirements and installation

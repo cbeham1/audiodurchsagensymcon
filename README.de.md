@@ -37,6 +37,35 @@ Variablen (Ein/Aus, „Jetzt ansagen“, letzter Text, nächster Termin) – ide
 Zentrale. Die Zentrale schreibt die Meldungen (immer) und prüft die Bedingungen für den Ton. Sind sie erfüllt, erzeugt
 sie die Sprache (MP3), schaltet bei Bedarf Steckdosen ein und spielt nacheinander **Kirchenglocken → Sprache → Musik**.
 
+### Unterstützte Module aus dem Module Store
+
+| Bereich | Store-Modul (Bundle) | Wofür |
+| --- | --- | --- |
+| Ausgabe | **Sonos** (`de.kugelberg.sonos`) | Durchsage mit Glocken und Musik, mehrere Räume gleichzeitig |
+| Ausgabe | **Echo Remote 2** (`fonzo.ipsymconechoremote`) | Sprachausgabe oder Ankündigung mit Gong auf Echo-Geräten |
+| Ausgabe | **Fully Kiosk Browser** (`schnittcher.info.ips.fullykioskbrowser`) | MP3 oder Sprachausgabe auf Android-Tablets |
+| Ausgabe | *LG webOS* (Modul `SymconWebOS`, nicht im Store) | Text-Einblendung am Fernseher |
+| Sprache | **Text to Speech (AWS Polly)** (`de.symcon.ttsawspolly`) | Sprachsynthese (alternativ Google direkt oder eigenes Skript) |
+| Meldungen | **Meldungszentrale Visu** (`at.castillobeham.meldungszentrale`) | Meldungseintrag mit Kategorie und Anzeigedauer |
+| Kalender | **iCal-Calendar** (`de.bumaas.ical`) | Ferien, Termine `{events}`, Feiertagskalender, Geburtstage |
+| Durchsage-Schnittstelle | **Pollenflug CH/DE/AT/FR/ES/…** (`at.castillobeham.pollen`) | eigene Allergene heute/morgen |
+| Durchsage-Schnittstelle | **Venta Lokal** (`at.castillobeham.venta`) | Wasser nachfüllen, Tank voll, Wartung fällig |
+| Durchsage-Schnittstelle | **Xplora** (`at.castillobeham.xplora`) | Aufenthaltsort der Kinderuhr, Akku leer |
+| Durchsage-Schnittstelle | **Withings Scale** (`at.castillobeham.withings`) | letzte Messung mit Änderung |
+| Durchsage-Schnittstelle | **Roborock Cloud** (`at.castillobeham.roborock`) | Fehler, Verschleißteile, heutige Reinigung |
+| Durchsage-Schnittstelle | **SureFlap Connect** (`at.castillobeham.sureflap`) | Katze drinnen/draußen, Batterie, fremde Tiere |
+| Katalog / Grundbausteine | **OpenWeatherMap** (`demel42.openweathermap`) | Temperatur, Wetterlage, Tiefst-/Höchstwert, Glätte |
+| Katalog / Grundbausteine | **NetatmoWeather** (`demel42.netatmo.weather`) | Außentemperatur |
+| Katalog | **WarnHub** (`eu.dg.warnhub`) | amtliche Warnungen, Glätte |
+| Katalog / Grundbausteine | **Smartcar** (`smartcar.symcon`) | E-Auto: Akku, Reichweite, lädt |
+| Katalog | **Strompreis (Vorhersage)** (`de.paresy.electricityprice`) | aktueller Strompreis |
+| Katalog | **NRG-Stack Prognose** (`eu.dg.prognose`) | PV-Prognose heute/morgen |
+| Katalog | **KEBA KeConnect P30** (`demel42.keba.keconnect`) | Wallbox-Fehler |
+| Katalog | **Astronomie** (`fonzo.ipsymconastronomy`) | Sonnenauf-/-untergang |
+
+Alles andere (Energie- und Wasserzähler, KNX-Sensoren, Luftgüte …) wird über Grundbausteine oder Variablen-Bausteine
+eingebunden – dafür ist kein bestimmtes Modul nötig.
+
 ---
 
 ## 2. Voraussetzungen und Installation
