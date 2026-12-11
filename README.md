@@ -420,7 +420,7 @@ bool   INFOG_Say(int $GatewayID, string $Text); // free text on all active devic
 
 If you like the module and want to say thanks, I'd be happy about a small donation – completely voluntary, with no claim to anything in return or to support.
 
-[☕ Donate via PayPal](https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR)
+[☕ Donate via PayPal](https://www.paypal.com/donate/?hosted_button_id=ZKZCWLUTWKTCQ)
 
 ## License
 
