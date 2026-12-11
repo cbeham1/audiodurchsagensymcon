@@ -347,14 +347,14 @@ class InfoAnnouncement extends IPSModule
                 }
             }
         }
-        $outro = $this->Clean($this->Fill($this->ReadPropertyString('Outro')));
-        if ($outro !== '') {
-            $texts[] = $outro;
-        }
         // Text of a special day instead of the random text, otherwise the random text of today (e.g. a poem)
         $closing = $days['closing'] !== '' ? $days['closing'] : $this->RandomText();
         if ($closing !== '') {
             $texts[] = $this->Clean($closing);
+        }
+        $outro = $this->Clean($this->Fill($this->ReadPropertyString('Outro')));
+        if ($outro !== '') {
+            $texts[] = $outro;
         }
         $reasons = array_values(array_unique($reasons));
         $message = implode(' ', $texts);
@@ -382,7 +382,7 @@ class InfoAnnouncement extends IPSModule
             $value = (float) GetValue($id);
             $text = sprintf($this->Translate('Outdoor temperature %s'), trim(GetValueFormatted($id)));
             if ($condition = $var('BaseCondition')) {
-                $text .= ', ' . trim(GetValueFormatted($condition));
+                $text .= ', ' . mb_strtolower(mb_substr(trim(GetValueFormatted($condition)), 0, 1)) . mb_substr(trim(GetValueFormatted($condition)), 1);
             }
             $cold = $this->ReadPropertyFloat('BaseColdBelow');
             $hot = $this->ReadPropertyFloat('BaseHotAbove');
