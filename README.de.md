@@ -17,9 +17,10 @@ ausgegeben auf Sonos, Echo, Fully-Kiosk-Tablets oder LG-Fernsehern. English: [RE
 9. [Datumsregeln](#9-datumsregeln)
 10. [Skript-Bausteine](#10-skript-bausteine)
 11. [Durchsage-Schnittstelle für Modulentwickler](#11-durchsage-schnittstelle-für-modulentwickler)
-12. [Variablen](#12-variablen)
-13. [PHP-Befehle](#13-php-befehle)
-14. [Fehlersuche](#14-fehlersuche)
+12. [Zusammenarbeit mit der Meldungszentrale und den anderen Modulen](#12-zusammenarbeit-mit-der-meldungszentrale-und-den-anderen-modulen)
+13. [Variablen](#13-variablen)
+14. [PHP-Befehle](#14-php-befehle)
+15. [Fehlersuche](#15-fehlersuche)
 
 ---
 
@@ -424,7 +425,92 @@ sagen. Eingebaut u. a. in Pollenflug, Venta Lokal, Xplora, Withings, Roborock Cl
 
 ---
 
-## 12. Variablen
+## 12. Zusammenarbeit mit der Meldungszentrale und den anderen Modulen
+
+Infodurchsagen ist auf meine anderen Module abgestimmt. Hier steht, wie man sie verbindet.
+
+### 12.1 Meldungszentrale Visu (`at.castillobeham.meldungszentrale`)
+
+Jede Durchsage kann ihren Text als Meldung in eine **Meldungsliste** der Meldungszentrale schreiben – unabhängig davon,
+ob der Ton gespielt wird. So sieht man auch dann, was angesagt worden wäre, wenn niemand zu Hause war.
+
+**Einrichten in 6 Schritten**
+
+1. Module Store → **Meldungszentrale Visu** installieren.
+2. Eine Instanz **Message List** anlegen, z. B. „Meldungen Durchsagen“ oder eine bestehende Liste verwenden
+   (bei uns „Meldungen Anwesenheit“). In der Liste die **Kategorien** prüfen – Voreinstellung:
+   −1 Info (grau), 0 Ein/Aus (grün), 1 Fehler (rot), 2 Warnung (gelb), 3 Automatik (blau), 4 Alarm (orange).
+3. In der **Zentrale** von Infodurchsagen → Bereich *Meldungen* → **„Meldungseintrag schreiben“** einschalten.
+4. **„Meldungseintrag in Meldungsliste“**: die Liste aus Schritt 2 wählen.
+5. **Kategorien zuordnen**: *Kategorie Info* (Standard −1), *Kategorie Hinweis* (Standard 2 = gelb),
+   *Kategorie auffällig* (Standard 1 = rot). Wer Auffälliges lieber gelb möchte, stellt auch hier 2 ein.
+6. **Anzeigedauer (Stunden)**: Standard 24 – danach verschwindet die Meldung von selbst; 0 = bis zur Bestätigung.
+
+**Je Durchsage** (Bereich *Besondere Tage* → unten):
+
+| Einstellung | Wirkung |
+| --- | --- |
+| **Meldungseintrag** | *immer* (jede Durchsage), *nur Hinweise und Auffälliges* (nur wenn es etwas zu tun gibt) oder *nie* |
+| **Eigene Meldungsliste** | diese Durchsage schreibt in eine andere Liste als die Zentrale, z. B. die Mittagsdurchsage nach „System“ |
+| **Zeile „Auffällig: …“** | Zusammenfassung der Gründe am Ende der Meldung: *immer*, *nur bei mehreren Auffälligkeiten* (Standard), *nie* |
+
+**So sieht die Meldung aus** (einheitlicher Aufbau der Meldungszentrale `Datum | Uhrzeit | Absender-ID | Titel | Beschreibung`):
+
+| Feld | Inhalt |
+| --- | --- |
+| Datum, Uhrzeit | Zeitpunkt der Durchsage |
+| Absender-ID | ID der Durchsage-Instanz (z. B. „Morgen“) – ein Klick in der Kachel zeigt, woher die Meldung kommt |
+| Titel | Name der Durchsage, z. B. „Morgen“, „Mittag“ |
+| Beschreibung | der gesprochene Text, bei Auffälligem mit „– Auffällig: Warnung Dauerregen, Netzbezug 62 kWh“ |
+| Kategorie / Farbe | nach der Stufe der Durchsage (Info / Hinweis / auffällig) |
+| OK-Knopf | vorhanden – die Meldung kann bestätigt und damit gelöscht werden |
+
+**Tipps**
+
+- **Meldungsübersicht:** Mit einer Instanz *Message Overview* lassen sich die Durchsagen zusammen mit anderen Listen in
+  einer Kachel zeigen, z. B. nur Kategorie 1 und 2, um nur Auffälliges zu sehen.
+- **Zwei Anzeigedauern:** Die Anzeigedauer der Zentrale (Ablaufzeit der Meldung) und die Anzeigedauer der Meldungsliste
+  (1 h bis 30 Tage, „Behalten“ je Kategorie) wirken beide – es gilt die kürzere. Soll Auffälliges länger sichtbar
+  bleiben, in der Meldungsliste für diese Kategorie „Behalten“ setzen und in der Zentrale 0 Stunden eintragen.
+- **Eigene Formatierung:** Wer die Meldung anders aufbauen möchte (z. B. mit Statusfeld `[AUFFÄLLIG]`), lässt den
+  Meldungseintrag aus und nutzt das **Meldungsskript** der Zentrale:
+
+```php
+<?php
+// Meldungsskript der Infodurchsagen-Zentrale: eigene Meldung in die Meldungszentrale
+$status = $_IPS['SEVERITY'] === '2' ? ' [AUFFÄLLIG]' : '';
+MZ_AddMessage(12345, $_IPS['TITLE'] . $status, $_IPS['TEXT'], $_IPS['SEVERITY'] === '2' ? 1 : -1, time() + 86400, true, (int) $_IPS['INSTANCE']);
+```
+
+### 12.2 Module mit Durchsage-Schnittstelle
+
+Diese Module melden sich selbst, sobald sie installiert sind (Mindestversion in Klammern). Sie erscheinen über
+**„Quellen suchen“** in der Bausteinliste oder werden über **„Automatische Quellen“** bei jeder Durchsage mitgefragt.
+
+| Modul | Was angesagt wird | Auffällig bei | Einrichtung |
+| --- | --- | --- | --- |
+| **Pollenflug** (1.24) | „Pollen heute: Gräser hoch, Birke gering.“ (abends für morgen) | Belastung hoch/sehr hoch | In der Pollen-Instanz bei **„Meine Allergene“** die eigenen Allergene anhaken (sonst alle). Ab 1.24 werden die Häkchen gespeichert – nach dem Update einmal neu setzen |
+| **Venta Lokal** (1.17) | „Lounge: Wasser nachfüllen.“, „Hygienedisk wechseln, fällig in 3 Tagen.“, „… ist nicht erreichbar.“ | Wasser leer / Tank voll | nichts nötig – je Gerät und Entfeuchter eine Quelle |
+| **Xplora** (1.31) | „Emil ist zu Hause.“ / „… ist unterwegs, Hauptstraße 5.“, „Uhr Emil: Akku 15 %, bitte laden.“ | Akku unter 10 % | Ort ist Info (nur bei „Automatische Quellen: alles“ oder als Baustein); Akku ab 20 % Hinweis |
+| **Withings Scale** (1.3) | „Christian, Messung heute um 06:45: Gewicht 82,4 Kilogramm (0,3 weniger als zuvor), Körperfett …“ | – | Info: als Baustein anhaken oder „Automatische Quellen: alles“; nur Messungen der letzten 48 h |
+| **Roborock Cloud** (1.23) | Fehler des Roboters, „Filter bei 4 %, bitte tauschen“, „… hat heute um 10:15 gereinigt: 45 min, 40 m²“ | Fehler | nichts nötig |
+| **SureFlap Connect** (1.10) | „Findus ist draußen seit 09:13.“, „Katzenklappe: Batterie 15 %“, „Heute ein fremdes Tier an der Klappe.“ | Tier draußen während Ausgangssperre, Sondersperrzeit oder „nur rein“ | nichts nötig |
+
+**Datenschutz in der Familie:** Aufenthaltsorte (Xplora) und Körperwerte (Withings) sind **Infos** und werden mit der
+Voreinstellung „Automatische Quellen: nur Hinweise und Auffälliges“ **nicht** angesagt. Wer sie hören möchte, hakt sie
+als Baustein an oder stellt „alles“ ein.
+
+**Reihenfolge und Text anpassen:** Eine Quelle als Baustein in die Liste übernehmen (Quellen suchen → anhaken), dann
+Position, vorangestellten Text und Mindeststufe einstellen – z. B. Venta mit Mindeststufe 1, damit nur Wartung und
+Wasser angesagt werden.
+
+### 12.3 Weitere Module
+
+Kalender (**iCal-Calendar**), Wetter (**OpenWeatherMap**, **NetatmoWeather**), Warnungen (**WarnHub**), E-Auto
+(**Smartcar**) und Ausgabegeräte (**Sonos**, **Echo Remote 2**, **Fully Kiosk Browser**) sind in den Abschnitten 4 und 5
+beschrieben; die Übersicht steht in der Einleitung.
+
+## 13. Variablen
 
 | Instanz | Ident | Name | Beschreibung |
 | --- | --- | --- | --- |
@@ -440,7 +526,7 @@ sagen. Eingebaut u. a. in Pollenflug, Venta Lokal, Xplora, Withings, Roborock Cl
 
 ---
 
-## 13. PHP-Befehle
+## 14. PHP-Befehle
 
 ```php
 string INFOA_Run(int $DurchsageID);            // jetzt ansagen; Rückgabe z. B. "played", "suppressed: …", "no devices"
@@ -450,7 +536,7 @@ bool   INFOG_Say(int $ZentraleID, string $Text); // freier Text auf allen aktive
 
 ---
 
-## 14. Fehlersuche
+## 15. Fehlersuche
 
 | Beobachtung | Ursache / Abhilfe |
 | --- | --- |

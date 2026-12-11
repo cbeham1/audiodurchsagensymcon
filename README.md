@@ -17,9 +17,10 @@ of the day, played on Sonos, Echo, Fully Kiosk tablets or LG TVs. Deutsch: [READ
 9. [Date rules](#9-date-rules)
 10. [Script blocks](#10-script-blocks)
 11. [Announcement interface for module developers](#11-announcement-interface-for-module-developers)
-12. [Variables](#12-variables)
-13. [PHP commands](#13-php-commands)
-14. [Troubleshooting](#14-troubleshooting)
+12. [Working with the Meldungszentrale and the other modules](#12-working-with-the-meldungszentrale-and-the-other-modules)
+13. [Variables](#13-variables)
+14. [PHP commands](#14-php-commands)
+15. [Troubleshooting](#15-troubleshooting)
 
 ---
 
@@ -340,14 +341,63 @@ A module takes part with a public function `GetAnnouncement(string $Context): st
 
 Built into Pollen, Venta Local, Xplora, Withings, Roborock Cloud and SureFlap Connect.
 
-## 12. Variables
+## 12. Working with the Meldungszentrale and the other modules
+
+### 12.1 Meldungszentrale Visu (`at.castillobeham.meldungszentrale`)
+
+Every announcement can write its text as a message into a **message list** of the Meldungszentrale – whether audio is
+played or not.
+
+**Setup in 6 steps**
+
+1. Module Store → install **Meldungszentrale Visu**.
+2. Create an instance **Message List** (e.g. "Messages announcements") or use an existing one; check its **categories**
+   (default −1 info grey, 0 on/off green, 1 error red, 2 warning yellow, 3 automation blue, 4 alarm orange).
+3. Gateway → *Messages* → switch on **"Write message entry"**.
+4. **"Message entry in message list"**: select the list.
+5. Map the categories: *info* (default −1), *notice* (default 2), *alert* (default 1).
+6. **Display duration (hours)**: default 24; 0 = until confirmed.
+
+**Per announcement:** *Message entry* (always / only notices and alerts / never), *Own message list* (other list than
+the gateway), *Line "Notice: …"* (always / only with several notices / never).
+
+**The message** follows the uniform structure `date | time | sender ID | title | description`: sender ID = the
+announcement instance, title = name of the announcement, description = the spoken text (with "– Notice: …" for alerts),
+category by severity, OK button to confirm.
+
+**Tips:** a *Message Overview* can show the announcements together with other lists (e.g. only categories 1 and 2).
+Both display durations apply (gateway expiry and message list display duration) – the shorter one wins. For an own
+format use the **message script** of the gateway, e.g.:
+
+```php
+<?php
+$status = $_IPS['SEVERITY'] === '2' ? ' [ALERT]' : '';
+MZ_AddMessage(12345, $_IPS['TITLE'] . $status, $_IPS['TEXT'], $_IPS['SEVERITY'] === '2' ? 1 : -1, time() + 86400, true, (int) $_IPS['INSTANCE']);
+```
+
+### 12.2 Modules with the announcement interface
+
+| Module (min. version) | Announces | Alert | Setup |
+| --- | --- | --- | --- |
+| **Pollen** (1.24) | own allergens today (evening: tomorrow) | high/very high | tick **"My allergens"** (tick again once after updating to 1.24) |
+| **Venta Local** (1.17) | refill water, maintenance due, not reachable | water empty / tank full | nothing |
+| **Xplora** (1.31) | location of the watch, battery below 20 % | battery below 10 % | location is info |
+| **Withings Scale** (1.3) | last measurement (max. 48 h) with change | – | info |
+| **Roborock Cloud** (1.23) | errors, consumables, cleaning today | error | nothing |
+| **SureFlap Connect** (1.10) | pet inside/outside since, battery, unknown animals | pet outside during curfew/special lock | nothing |
+
+Locations (Xplora) and body values (Withings) are **info** and are not announced with the default "Automatic sources:
+only notices and alerts" – add them as block or choose "everything" to hear them. To change order or text, add a source
+as block (Search sources → tick) and set position, text and minimum level.
+
+## 13. Variables
 
 | Instance | Ident | Description |
 | --- | --- | --- |
 | Announcement | Active, Announce, LastText, LastRun, LastSeverity, Next | on/off, button, last text, time, severity 0–2, next time (incl. delay) |
 | Gateway | Enabled, LastText, LastRun, Speech | audio main switch, last announcement of all instances, MP3 |
 
-## 13. PHP commands
+## 14. PHP commands
 
 ```php
 string INFOA_Run(int $AnnouncementID);          // announce now: "played", "suppressed: …", "no devices"
@@ -355,7 +405,7 @@ string INFOA_Preview(int $AnnouncementID);      // text (spoken / message only) 
 bool   INFOG_Say(int $GatewayID, string $Text); // free text on all active devices
 ```
 
-## 14. Troubleshooting
+## 15. Troubleshooting
 
 | Observation | Cause / remedy |
 | --- | --- |
