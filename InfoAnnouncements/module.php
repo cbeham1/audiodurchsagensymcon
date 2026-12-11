@@ -333,7 +333,7 @@ class InfoAnnouncement extends IPSModule
             $notice = '<div style="margin-top:.5em;padding:.35em .6em;border-left:4px solid ' . $color . ';background:rgba(243,156,18,.12);font-weight:600">'
                 . $e($this->Translate('Notice') . ': ' . implode(', ', $result['reasons'])) . '</div>';
         }
-        return '<div style="font-family:inherit;font-size:16px;line-height:1.45;padding:2px 4px;overflow:hidden">'
+        return '<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.45;padding:2px 4px;overflow:hidden">'
             . '<div style="display:flex;align-items:center;gap:.5em;margin-bottom:4px">'
             . '<span style="width:12px;height:12px;flex:none;border-radius:50%;background:' . $color . ';display:inline-block"></span>'
             . '<b style="font-size:20px">' . $e(IPS_GetName($this->InstanceID)) . '</b>'
