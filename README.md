@@ -415,4 +415,13 @@ bool   INFOG_Say(int $GatewayID, string $Text); // free text on all active devic
 | Sentence missing | Block inactive, minimum level too high, value too old (air 3 h, ice 1 h) – preview and debug |
 | Yesterday value wrong | Variable is no counter in the archive → current value is used |
 
-MIT license.
+
+## Donation
+
+If you like the module and want to say thanks, I'd be happy about a small donation – completely voluntary, with no claim to anything in return or to support.
+
+[☕ Donate via PayPal](https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR)
+
+## License
+
+Free for private, non-commercial use: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (attribution, non-commercial, share alike). Commercial use only by arrangement with the author. Versions released before this change remain available under the MIT License.

@@ -547,4 +547,13 @@ bool   INFOG_Say(int $ZentraleID, string $Text); // freier Text auf allen aktive
 | Gestern-Wert stimmt nicht | Variable ist kein Zähler im Archiv → aktueller Wert wird verwendet; Aggregation „Zähler“ im Archiv einstellen |
 | Durchsage kommt am Wochenende später | Verzögerung an freien Tagen (Kalender) |
 
-MIT-Lizenz.
+
+## Spenden
+
+Falls dir das Modul gefällt und du dich bedanken möchtest, freue ich mich über eine kleine Spende – völlig freiwillig, ohne Anspruch auf Gegenleistung oder Support.
+
+[☕ Spenden via PayPal](https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR)
+
+## Lizenz
+
+Kostenlos für die private, nicht kommerzielle Nutzung: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (Namensnennung, nicht kommerziell, Weitergabe unter gleichen Bedingungen). Gewerbliche Nutzung nur nach Absprache. Bereits veröffentlichte ältere Versionen bleiben unter der MIT-Lizenz.
