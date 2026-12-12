@@ -50,6 +50,8 @@ class InfoAnnouncementsGateway extends IPSModule
         $this->RegisterPropertyInteger('MessageCategoryAlert', 1);
         $this->RegisterPropertyInteger('MessageHours', 24);
         $this->RegisterPropertyInteger('AudioScript', 0);
+        $this->RegisterPropertyString('SharedQueue', '');
+        $this->RegisterPropertyInteger('SharedQueueWait', 300);
 
         $this->RegisterAttributeString('HookToken', '');
         $this->RegisterAttributeString('Usage', '{}');
@@ -234,7 +236,16 @@ class InfoAnnouncementsGateway extends IPSModule
         if ($devices === [] && $audioScript <= 0) {
             return 'no devices';
         }
-        if (!IPS_SemaphoreEnter('INFOG_' . $this->InstanceID, 120000)) {
+        $queue = trim($this->ReadPropertyString('SharedQueue'));
+        $ticket = null;
+        if ($queue !== '') {
+            // shared FIFO queue with other scripts (same lock name): wait in line instead of talking over them
+            $ticket = $this->QueueEnter($queue, $name, max(10, $this->ReadPropertyInteger('SharedQueueWait')));
+            if ($ticket === null) {
+                $this->LogMessage($this->Translate('Another announcement is still playing, skipped'), KL_WARNING);
+                return 'busy';
+            }
+        } elseif (!IPS_SemaphoreEnter('INFOG_' . $this->InstanceID, 120000)) {
             $this->LogMessage($this->Translate('Another announcement is still playing, skipped'), KL_WARNING);
             return 'busy';
         }
@@ -296,9 +307,105 @@ class InfoAnnouncementsGateway extends IPSModule
                 }
             }
         } finally {
-            IPS_SemaphoreLeave('INFOG_' . $this->InstanceID);
+            if ($ticket !== null) {
+                $this->QueueLeave($queue, $ticket);
+            } else {
+                IPS_SemaphoreLeave('INFOG_' . $this->InstanceID);
+            }
         }
         return 'played';
+    }
+
+    /**
+     * Shared FIFO queue: ticket file <kernel>/announce_queue_<name>.json (under flock) plus the semaphore <name>.
+     * A ticket waits until it is first in line AND IPS_SemaphoreEnter(<name>, 0) succeeds, so scripts that only take
+     * the semaphore are respected too. Waiting tickets refresh "seen"; tickets without a sign of life for 15 s or past
+     * their deadline are dropped. The holder keeps its ticket ("active") for at most 300 s.
+     */
+    private function QueueEnter(string $name, string $who, int $waitS): ?string
+    {
+        $id = bin2hex(random_bytes(6));
+        $deadline = time() + $waitS;
+        $who = 'INFOG #' . $this->InstanceID . ' ' . $who;
+        $this->QueueUpdate($name, function (array $t) use ($id, $who, $deadline): array
+        {
+            $t[] = ['id' => $id, 'who' => $who, 't' => time(), 'seen' => time(), 'deadline' => $deadline];
+            return $t;
+        });
+        $logged = false;
+        while (true) {
+            $head = null;
+            $this->QueueUpdate($name, function (array $t) use (&$head, $id, $who, $deadline): array
+            {
+                $found = false;
+                foreach ($t as &$e) {
+                    if ($e['id'] === $id) {
+                        $e['seen'] = time();
+                        $found = true;
+                    }
+                }
+                unset($e);
+                if (!$found) {
+                    $t[] = ['id' => $id, 'who' => $who, 't' => time(), 'seen' => time(), 'deadline' => $deadline];
+                }
+                $head = $t[0]['id'] ?? null;
+                return $t;
+            });
+            if ($head === $id && IPS_SemaphoreEnter($name, 0)) {
+                $this->QueueUpdate($name, function (array $t) use ($id): array
+                {
+                    foreach ($t as &$e) {
+                        if ($e['id'] === $id) {
+                            $e['deadline'] = time() + 300;
+                            $e['active'] = true;
+                        }
+                    }
+                    unset($e);
+                    return $t;
+                });
+                return $id;
+            }
+            if (!$logged) {
+                $this->SendDebug('Queue', $who . ' waiting', 0);
+                $logged = true;
+            }
+            if (time() >= $deadline) {
+                $this->QueueUpdate($name, fn (array $t): array => array_values(array_filter($t, fn ($e) => $e['id'] !== $id)));
+                return null;
+            }
+            usleep(300000);
+        }
+    }
+
+    private function QueueLeave(string $name, string $id): void
+    {
+        IPS_SemaphoreLeave($name);
+        $this->QueueUpdate($name, fn (array $t): array => array_values(array_filter($t, fn ($e) => $e['id'] !== $id)));
+    }
+
+    private function QueueUpdate(string $name, callable $fn): void
+    {
+        $file = IPS_GetKernelDir() . 'announce_queue_' . preg_replace('/[^A-Za-z0-9_]/', '_', $name) . '.json';
+        $h = @fopen($file, 'c+');
+        if ($h === false) {
+            return;
+        }
+        try {
+            flock($h, LOCK_EX);
+            $data = json_decode((string) stream_get_contents($h), true);
+            $t = is_array($data['tickets'] ?? null) ? $data['tickets'] : [];
+            $now = time();
+            $t = array_values(array_filter($t, fn ($e) => is_array($e) && isset($e['id']) && (int) ($e['deadline'] ?? 0) > $now
+                && (!empty($e['active']) || (int) ($e['seen'] ?? 0) > $now - 15)));
+            $t = array_values($fn($t));
+            ftruncate($h, 0);
+            rewind($h);
+            fwrite($h, (string) json_encode(['tickets' => $t]));
+            fflush($h);
+        } finally {
+            flock($h, LOCK_UN);
+            fclose($h);
+        }
     }
 
     /**

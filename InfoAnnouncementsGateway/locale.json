@@ -3,6 +3,9 @@
         "de": {
             "%s: audio suppressed (%s)": "%s: Audio unterdrückt (%s)",
             "AWS Polly instance": "AWS-Polly-Instanz",
+            "Shared queue (lock name)": "Gemeinsame Warteschlange (Sperrname)",
+            "Max. waiting time in queue": "Max. Wartezeit in der Warteschlange",
+            "Optional: announcements wait in line (first come, first served) with own scripts that use the same lock name (semaphore + file announce_queue_<name>.json in the Symcon directory) instead of talking over them.": "Optional: Durchsagen stellen sich mit eigenen Skripten, die denselben Sperrnamen nutzen (Semaphore + Datei announce_queue_<Name>.json im Symcon-Verzeichnis), in eine Reihe (wer zuerst kommt, spricht zuerst), statt gleichzeitig zu sprechen.",
             "Active": "Aktiv",
             "Address of Symcon for the players (empty = automatic, http://<IP>:3777)": "Adresse von Symcon für die Wiedergabegeräte (leer = automatisch, http://<IP>:3777)",
             "Announcement": "Durchsage",

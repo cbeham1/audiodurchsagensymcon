@@ -106,6 +106,8 @@ no particular module is needed.
 | → **Only if on** | Device plays only if this variable is true | boolean | E.g. smart plug state: device is skipped instead of failing |
 | **Echo** | Output on Echo devices | "Speech (with volume)" (default) or "Announcement with gong" | Echo speaks with the Alexa voice; no bells or music |
 | **Own output script** | Called additionally at every announcement | script | Gets `$_IPS['TEXT']`, `['MP3']`, `['BELL']`, `['SOUNDS']` (comma separated), `['TITLE']` |
+| **Shared queue (lock name)** | Wait in line (first come, first served) with own scripts that use the same lock name instead of talking over them; empty = off | text | Semaphore of this name + ticket file `announce_queue_<name>.json` in the Symcon directory. Waiting tickets refresh every 0.3 s and are dropped after 15 s without a sign of life; the speaker keeps its place for at most 300 s |
+| **Max. waiting time in queue** | How long an announcement waits for its turn, then it is skipped | s | Default 300 |
 
 Sonos devices play together (the first is the coordinator) and the previous playback is restored afterwards. Fully plays the
 MP3 (without MP3 the tablet's own speech), LG webOS shows the text as a notification.

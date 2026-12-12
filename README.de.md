@@ -109,6 +109,8 @@ eingebunden – dafür ist kein bestimmtes Modul nötig.
 | → **Nur wenn ein** | Gerät spielt nur, wenn diese Variable wahr ist | Variable (Boolean) | Z. B. Steckdose eines Lautsprechers: ist sie aus, wird das Gerät übersprungen statt einen Fehler zu erzeugen |
 | **Echo** | Art der Ausgabe auf Echo-Geräten | „Sprachausgabe (mit Lautstärke)“ (Standard) oder „Ankündigung mit Gong“ | Echo spricht mit der Alexa-Stimme, Kirchenglocken und Musik sind dort nicht möglich |
 | **Eigenes Ausgabeskript** | Wird bei jeder Durchsage zusätzlich aufgerufen | Skript | Bekommt `$_IPS['TEXT']`, `['MP3']` (URL der Sprache), `['BELL']` (URL der Glocken), `['SOUNDS']` (Musik, kommagetrennt), `['TITLE']` – für andere Player |
+| **Gemeinsame Warteschlange (Sperrname)** | Mit eigenen Skripten, die denselben Sperrnamen nutzen, in einer Reihe warten (wer zuerst kommt, spricht zuerst), statt gleichzeitig zu sprechen; leer = aus | Text | Semaphore dieses Namens + Ticketdatei `announce_queue_<Name>.json` im Symcon-Verzeichnis. Wartende melden sich alle 0,3 s, ohne Lebenszeichen nach 15 s entfernt; der Sprecher hält seinen Platz höchstens 300 s |
+| **Max. Wartezeit in der Warteschlange** | So lange wartet eine Durchsage auf ihren Platz, danach wird sie übersprungen | s | Standard 300 |
 
 **Sonos:** Alle aktiven Sonos-Geräte spielen gemeinsam (das erste in der Liste ist der Koordinator, die anderen werden
 dazugruppiert), die vorherige Wiedergabe wird danach wiederhergestellt. **Fully:** spielt die MP3 (bzw. ohne MP3 die
